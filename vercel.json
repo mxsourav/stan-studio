@@ -2,6 +2,24 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "headers": [
     {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "admin.mxsourav.dev"
+        }
+      ],
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/admin(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
       "source": "/robots.txt",
       "headers": [
         { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
@@ -29,6 +47,30 @@
     {
       "source": "/api/(.*)",
       "destination": "/api"
+    },
+    {
+      "source": "/studio",
+      "destination": "/studio.html"
+    },
+    {
+      "source": "/tools/forge",
+      "destination": "/tools/forge.html"
+    },
+    {
+      "source": "/tools/stl-hub",
+      "destination": "/tools/stl-hub.html"
+    },
+    {
+      "source": "/tools/filament-calc",
+      "destination": "/tools/filament-calc.html"
+    },
+    {
+      "source": "/tools/print-estimator",
+      "destination": "/tools/print-estimator.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/about.html"
     },
     {
       "source": "/((?!assets/|api/|robots\\.txt|sitemap\\.xml|favicon|manifest|icon|sw\\.js).*)",

@@ -7,10 +7,49 @@ import About from './pages/About';
 import Admin from './pages/Admin';
 import { ADMIN_ALLOWED, IS_ADMIN_HOST } from './lib/host';
 
-function ScrollReset() {
+const BASE_CANONICAL = 'https://studio.mxsourav.dev';
+const ROUTE_CANONICALS = new Set([
+  '/',
+  '/studio',
+  '/tools/forge',
+  '/tools/stl-hub',
+  '/tools/filament-calc',
+  '/tools/print-estimator',
+  '/about',
+]);
+
+function RouteMeta() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
+
+    const robotsMeta = document.querySelector('meta[name="robots"]');
+    const googlebotMeta = document.querySelector('meta[name="googlebot"]');
+    const canonicalLink = document.querySelector('link[rel="canonical"]');
+
+    if (IS_ADMIN_HOST || pathname.startsWith('/admin')) {
+      robotsMeta?.setAttribute('content', 'noindex, nofollow, noarchive');
+      googlebotMeta?.setAttribute('content', 'noindex, nofollow, noarchive');
+      canonicalLink?.remove();
+      return;
+    }
+
+    robotsMeta?.setAttribute('content', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+    googlebotMeta?.setAttribute('content', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+
+    const normalized = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+    const targetCanonical = ROUTE_CANONICALS.has(normalized)
+      ? `${BASE_CANONICAL}${normalized}`
+      : `${BASE_CANONICAL}/`;
+
+    if (canonicalLink) {
+      canonicalLink.setAttribute('href', targetCanonical);
+    } else {
+      const link = document.createElement('link');
+      link.rel = 'canonical';
+      link.href = targetCanonical;
+      document.head.appendChild(link);
+    }
   }, [pathname]);
   return null;
 }
@@ -48,7 +87,7 @@ function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <ScrollReset />
+      <RouteMeta />
       <AppRoutes />
     </BrowserRouter>
   );

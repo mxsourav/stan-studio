@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "dev:all": "concurrently -n web,api -c cyan,green --kill-others \"npm run dev\" \"npm run dev --prefix server\"",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/generate-route-shells.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },
