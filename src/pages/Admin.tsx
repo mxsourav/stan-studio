@@ -1414,13 +1414,45 @@ function AnalyticsSeoPane({
         )}
 
         {configured && data?.configured && data.totals && (() => {
-          const COUNTRY_NAMES: Record<string, string> = {
-            ind: 'India', usa: 'United States', gbr: 'United Kingdom', bra: 'Brazil',
-            deu: 'Germany', bgd: 'Bangladesh', hkg: 'Hong Kong', kor: 'South Korea',
-            can: 'Canada', aus: 'Australia', fra: 'France', jpn: 'Japan', sgp: 'Singapore',
-            nld: 'Netherlands', ita: 'Italy', esp: 'Spain', are: 'UAE', pak: 'Pakistan',
+          const COUNTRY_META: Record<string, { name: string; iso2: string }> = {
+            ind: { name: 'India', iso2: 'in' },
+            usa: { name: 'United States', iso2: 'us' },
+            gbr: { name: 'United Kingdom', iso2: 'gb' },
+            bra: { name: 'Brazil', iso2: 'br' },
+            deu: { name: 'Germany', iso2: 'de' },
+            bgd: { name: 'Bangladesh', iso2: 'bd' },
+            hkg: { name: 'Hong Kong', iso2: 'hk' },
+            kor: { name: 'South Korea', iso2: 'kr' },
+            can: { name: 'Canada', iso2: 'ca' },
+            aus: { name: 'Australia', iso2: 'au' },
+            fra: { name: 'France', iso2: 'fr' },
+            jpn: { name: 'Japan', iso2: 'jp' },
+            sgp: { name: 'Singapore', iso2: 'sg' },
+            nld: { name: 'Netherlands', iso2: 'nl' },
+            ita: { name: 'Italy', iso2: 'it' },
+            esp: { name: 'Spain', iso2: 'es' },
+            are: { name: 'UAE', iso2: 'ae' },
+            pak: { name: 'Pakistan', iso2: 'pk' },
+            rus: { name: 'Russia', iso2: 'ru' },
+            idn: { name: 'Indonesia', iso2: 'id' },
+            mys: { name: 'Malaysia', iso2: 'my' },
+            phl: { name: 'Philippines', iso2: 'ph' },
+            vnm: { name: 'Vietnam', iso2: 'vn' },
+            tha: { name: 'Thailand', iso2: 'th' },
+            pol: { name: 'Poland', iso2: 'pl' },
+            swe: { name: 'Sweden', iso2: 'se' },
+            che: { name: 'Switzerland', iso2: 'ch' },
+            npl: { name: 'Nepal', iso2: 'np' },
+            lka: { name: 'Sri Lanka', iso2: 'lk' },
+            zaf: { name: 'South Africa', iso2: 'za' },
+            mex: { name: 'Mexico', iso2: 'mx' },
+            tur: { name: 'Turkey', iso2: 'tr' },
+            sau: { name: 'Saudi Arabia', iso2: 'sa' },
           };
-          const countryLabel = (code: string) => COUNTRY_NAMES[code.toLowerCase()] || code.toUpperCase();
+          const countryInfo = (code: string) => {
+            const key = code.toLowerCase();
+            return COUNTRY_META[key] || { name: code.toUpperCase(), iso2: key.slice(0, 2) };
+          };
 
           // Deduplicate http/https versions of the same URL cleanly
           const mergedPagesMap = new Map<string, { key: string; clicks: number; impressions: number; positionSum: number; count: number }>();
@@ -1621,11 +1653,22 @@ function AnalyticsSeoPane({
                   ) : (
                     <div className="space-y-2.5">
                       {data.countries.map((c) => {
+                        const info = countryInfo(c.key);
                         const share = Math.max(2, Math.round((c.impressions / totalCountryImp) * 100));
                         return (
                           <div key={c.key} className="space-y-1">
-                            <div className="flex items-center justify-between text-[12px]">
-                              <span className="font-medium text-white/85">{countryLabel(c.key)}</span>
+                            <div className="flex items-center justify-between gap-2 text-[12px]">
+                              <span className="flex items-center gap-2 font-medium text-white/85">
+                                <img
+                                  src={`https://flagcdn.com/${info.iso2}.svg`}
+                                  alt={`${info.name} flag`}
+                                  width={18}
+                                  height={13}
+                                  loading="lazy"
+                                  className="h-[13px] w-[18px] shrink-0 rounded-[2px] border border-white/15 object-cover"
+                                />
+                                <span>{info.name}</span>
+                              </span>
                               <span className="font-mono text-[11px] text-white/55 tabular-nums">
                                 {share}% · {c.impressions} views · {c.clicks} clicks
                               </span>
