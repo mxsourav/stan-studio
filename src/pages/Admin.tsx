@@ -5,7 +5,11 @@ import {
   adminApiConfigured,
   adminFetchOrders,
   adminUpdateStatus,
+  adminVerifyGoogleToken,
   adminVerifyPasskey,
+  GOOGLE_TOKEN_KEY,
+  GOOGLE_USER_KEY,
+  type AdminGoogleUser,
   type AdminOrder,
 } from '../lib/orderPipeline';
 import {
@@ -74,11 +78,103 @@ function waReplyLink(order: AdminOrder): string {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+const GOOGLE_CLIENT_ID = ((import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || '').trim();
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (opts: {
+            client_id: string;
+            callback: (resp: { credential?: string }) => void;
+          }) => void;
+          renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void;
+          disableAutoSelect?: () => void;
+        };
+      };
+    };
+  }
+}
+
 export default function Admin() {
   const [unlocked, setUnlocked] = useState<boolean>(() => sessionStorage.getItem(SESSION_KEY) === '1');
+  const [googleUser, setGoogleUser] = useState<AdminGoogleUser | null>(() => {
+    try {
+      const raw = sessionStorage.getItem(GOOGLE_USER_KEY);
+      return raw ? (JSON.parse(raw) as AdminGoogleUser) : null;
+    } catch {
+      return null;
+    }
+  });
   const [passkey, setPasskey] = useState('');
+  const [showPasskey, setShowPasskey] = useState(!GOOGLE_CLIENT_ID);
   const [isVerifying, setIsVerifying] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const googleBtnRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (unlocked || !GOOGLE_CLIENT_ID) return;
+
+    const handleCredential = async (resp: { credential?: string }) => {
+      const token = resp.credential;
+      if (!token) return;
+      setIsVerifying(true);
+      setAuthError(null);
+      try {
+        const user = await adminVerifyGoogleToken(token);
+        if (user) {
+          sessionStorage.setItem(SESSION_KEY, '1');
+          sessionStorage.setItem(GOOGLE_TOKEN_KEY, token);
+          sessionStorage.setItem(GOOGLE_USER_KEY, JSON.stringify(user));
+          setGoogleUser(user);
+          setUnlocked(true);
+        } else {
+          setAuthError('This Google account is not authorized for Print Floor.');
+        }
+      } catch {
+        setAuthError('Google sign-in verification failed.');
+      } finally {
+        setIsVerifying(false);
+      }
+    };
+
+    const initButton = () => {
+      if (!window.google?.accounts?.id || !googleBtnRef.current) return;
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: (resp) => { void handleCredential(resp); },
+      });
+      googleBtnRef.current.innerHTML = '';
+      window.google.accounts.id.renderButton(googleBtnRef.current, {
+        theme: 'filled_black',
+        size: 'large',
+        shape: 'pill',
+        text: 'signin_with',
+        width: 280,
+      });
+    };
+
+    if (window.google?.accounts?.id) {
+      initButton();
+      return;
+    }
+
+    const scriptId = 'stan-google-gis';
+    let script = document.getElementById(scriptId) as HTMLScriptElement | null;
+    if (!script) {
+      script = document.createElement('script');
+      script.id = scriptId;
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+    script.addEventListener('load', initButton);
+    return () => {
+      script?.removeEventListener('load', initButton);
+    };
+  }, [unlocked]);
 
   if (!unlocked) {
     return (
@@ -87,64 +183,86 @@ export default function Admin() {
           <div className="mb-5 flex flex-col items-center gap-1.5 text-center">
             <Wordmark size={18} />
             <h1 className="mt-1 text-[16px] font-semibold">Print Floor</h1>
-            <p className="text-[12px] text-white/45">Enter the studio passkey</p>
+            <p className="text-[12px] text-white/45">
+              {GOOGLE_CLIENT_ID ? 'Sign in with your authorized Google account' : 'Enter the studio passkey'}
+            </p>
           </div>
-          <form
-            className="flex flex-col gap-3"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const trimmed = passkey.trim();
-              if (!trimmed || isVerifying) return;
-              setIsVerifying(true);
-              setAuthError(null);
-              try {
-                const ok = await adminVerifyPasskey(trimmed);
-                if (ok) {
-                  sessionStorage.setItem(SESSION_KEY, '1');
-                  sessionStorage.setItem(PASSKEY_KEY, trimmed);
-                  setUnlocked(true);
-                } else {
-                  setAuthError('Wrong passkey or unauthorized');
+
+          {GOOGLE_CLIENT_ID && (
+            <div className="mb-4 flex flex-col items-center gap-3">
+              <div ref={googleBtnRef} className="min-h-[40px]" />
+              <button
+                type="button"
+                onClick={() => setShowPasskey((v) => !v)}
+                className="text-[11px] text-white/40 transition hover:text-white/70"
+              >
+                {showPasskey ? 'Hide passkey fallback' : 'Use studio passkey instead'}
+              </button>
+            </div>
+          )}
+
+          {showPasskey && (
+            <form
+              className="flex flex-col gap-3"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const trimmed = passkey.trim();
+                if (!trimmed || isVerifying) return;
+                setIsVerifying(true);
+                setAuthError(null);
+                try {
+                  const ok = await adminVerifyPasskey(trimmed);
+                  if (ok) {
+                    sessionStorage.setItem(SESSION_KEY, '1');
+                    sessionStorage.setItem(PASSKEY_KEY, trimmed);
+                    setUnlocked(true);
+                  } else {
+                    setAuthError('Wrong passkey or unauthorized');
+                  }
+                } catch {
+                  setAuthError('Failed to verify passkey');
+                } finally {
+                  setIsVerifying(false);
                 }
-              } catch {
-                setAuthError('Failed to verify passkey');
-              } finally {
-                setIsVerifying(false);
-              }
-            }}
-          >
-            <input
-              type="password"
-              required
-              disabled={isVerifying}
-              value={passkey}
-              onChange={(e) => setPasskey(e.target.value)}
-              placeholder="passkey"
-              autoComplete="current-password"
-              className="rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-center font-mono text-[13px] tracking-widest text-white placeholder-white/25 focus:border-white/30 focus:outline-none disabled:opacity-50"
-            />
-            {authError && <p className="text-center text-[12px] text-red-300">{authError}</p>}
-            <button
-              type="submit"
-              disabled={isVerifying}
-              className="rounded-2xl bg-white px-4 py-2.5 text-[13px] font-semibold text-black transition hover:bg-white/90 disabled:opacity-50"
+              }}
             >
-              {isVerifying ? 'Verifying...' : 'Unlock'}
-            </button>
-            {!IS_ADMIN_HOST && (
-              <Link to="/" className="text-center text-[12px] text-white/40 transition hover:text-white/70">
+              <input
+                type="password"
+                required
+                disabled={isVerifying}
+                value={passkey}
+                onChange={(e) => setPasskey(e.target.value)}
+                placeholder="passkey"
+                autoComplete="current-password"
+                className="rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-center font-mono text-[13px] tracking-widest text-white placeholder-white/25 focus:border-white/30 focus:outline-none disabled:opacity-50"
+              />
+              <button
+                type="submit"
+                disabled={isVerifying}
+                className="rounded-2xl bg-white px-4 py-2.5 text-[13px] font-semibold text-black transition hover:bg-white/90 disabled:opacity-50"
+              >
+                {isVerifying ? 'Verifying...' : 'Unlock'}
+              </button>
+            </form>
+          )}
+
+          {authError && <p className="mt-3 text-center text-[12px] text-red-300">{authError}</p>}
+
+          {!IS_ADMIN_HOST && (
+            <div className="mt-4 text-center">
+              <Link to="/" className="text-[12px] text-white/40 transition hover:text-white/70">
                 Back to site
               </Link>
-            )}
-          </form>
+            </div>
+          )}
         </div>
       </div>
     );
   }
-  return <AdminDashboard />;
+  return <AdminDashboard googleUser={googleUser} />;
 }
 
-function AdminDashboard() {
+function AdminDashboard({ googleUser }: { googleUser: AdminGoogleUser | null }) {
   const [orders, setOrders] = useState<AdminOrder[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<AdminOrder | null>(null);
@@ -184,6 +302,11 @@ function AdminDashboard() {
           <span className="text-[12px] font-medium text-white/40">Print Floor</span>
         </span>
         <div className="flex items-center gap-2 text-[12.5px]">
+          {googleUser?.email && (
+            <span className="hidden sm:inline-block rounded-xl border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] text-white/60">
+              {googleUser.email}
+            </span>
+          )}
           <Link to="/studio" className="rounded-xl px-3 py-1.5 text-white/55 transition hover:text-white/85">
             Studio
           </Link>
@@ -192,6 +315,9 @@ function AdminDashboard() {
             onClick={() => {
               sessionStorage.removeItem(SESSION_KEY);
               sessionStorage.removeItem(PASSKEY_KEY);
+              sessionStorage.removeItem(GOOGLE_TOKEN_KEY);
+              sessionStorage.removeItem(GOOGLE_USER_KEY);
+              window.google?.accounts?.id?.disableAutoSelect?.();
               location.reload();
             }}
             className="rounded-xl border border-white/[0.12] bg-white/[0.06] px-3.5 py-1.5 font-medium text-white/85 transition hover:bg-white/[0.12]"

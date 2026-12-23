@@ -108,12 +108,43 @@ export interface AdminOrder {
   total_inr: number;
 }
 
+export const GOOGLE_TOKEN_KEY = 'stan-admin-google-token';
+export const GOOGLE_USER_KEY = 'stan-admin-google-user';
+
+export interface AdminGoogleUser {
+  email: string;
+  name?: string;
+  picture?: string;
+}
+
 export function getAdminPasskey(): string {
   if (typeof window === 'undefined') return '';
   return (
     sessionStorage.getItem('stan-admin-passkey') ||
     (import.meta.env.DEV ? (import.meta.env.VITE_ADMIN_PASSKEY as string | undefined) || 'stan-admin-2026' : '')
   );
+}
+
+export function getAdminAuthHeaders(): Record<string, string> {
+  if (typeof window !== 'undefined') {
+    const googleToken = sessionStorage.getItem(GOOGLE_TOKEN_KEY);
+    if (googleToken) return { Authorization: `Bearer ${googleToken}` };
+  }
+  return { 'x-admin-key': getAdminPasskey() };
+}
+
+export async function adminVerifyGoogleToken(idToken: string): Promise<AdminGoogleUser | null> {
+  if (!API_BASE) return null;
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/verify`, {
+      headers: { Authorization: `Bearer ${idToken}` },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return (data.user as AdminGoogleUser) || { email: 'mxsourav56@gmail.com' };
+  } catch {
+    return null;
+  }
 }
 
 export async function adminVerifyPasskey(key: string): Promise<boolean> {
@@ -139,7 +170,7 @@ export function adminApiConfigured(): boolean {
 
 export async function adminFetchOrders(): Promise<AdminOrder[]> {
   const res = await fetch(`${API_BASE}/api/admin/orders`, {
-    headers: { 'x-admin-key': getAdminPasskey() },
+    headers: getAdminAuthHeaders(),
   });
   if (!res.ok) throw new Error(`Admin API ${res.status}`);
   const data = await res.json();
@@ -149,7 +180,7 @@ export async function adminFetchOrders(): Promise<AdminOrder[]> {
 export async function adminUpdateStatus(orderId: string, status: string): Promise<void> {
   const res = await fetch(`${API_BASE}/api/admin/orders/${encodeURIComponent(orderId)}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', 'x-admin-key': getAdminPasskey() },
+    headers: { 'Content-Type': 'application/json', ...getAdminAuthHeaders() },
     body: JSON.stringify({ status }),
   });
   if (!res.ok) throw new Error(`Status update failed (${res.status})`);

@@ -1,4 +1,4 @@
-import { API_BASE, getAdminPasskey } from './orderPipeline';
+import { API_BASE, getAdminAuthHeaders } from './orderPipeline';
 
 export interface SeoMetricRow {
   key: string;
@@ -39,7 +39,7 @@ export interface SeoOverview {
 
 export async function adminFetchSeo(days = 90): Promise<SeoOverview> {
   const res = await fetch(`${API_BASE}/api/admin/seo?days=${encodeURIComponent(String(days))}`, {
-    headers: { 'x-admin-key': getAdminPasskey() },
+    headers: getAdminAuthHeaders(),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `SEO API ${res.status}`);
@@ -49,7 +49,7 @@ export async function adminFetchSeo(days = 90): Promise<SeoOverview> {
 export async function adminSubmitSitemap(feedpath: string): Promise<void> {
   const res = await fetch(`${API_BASE}/api/admin/seo/submit-sitemap`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-admin-key': getAdminPasskey() },
+    headers: { 'Content-Type': 'application/json', ...getAdminAuthHeaders() },
     body: JSON.stringify({ feedpath }),
   });
   const data = await res.json().catch(() => ({}));

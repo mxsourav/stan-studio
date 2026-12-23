@@ -8,7 +8,7 @@
  */
 
 import { supabase } from './supabase';
-import { getAdminPasskey } from './orderPipeline';
+import { getAdminAuthHeaders } from './orderPipeline';
 
 export interface HubRequestPayload {
   ticket_id: string;
@@ -92,7 +92,7 @@ export interface HubRequestRow {
 
 export async function adminFetchHubRequests(): Promise<HubRequestRow[]> {
   const res = await fetch(`${API_BASE}/api/admin/hub-requests`, {
-    headers: { 'x-admin-key': getAdminPasskey() },
+    headers: getAdminAuthHeaders(),
   });
   if (!res.ok) throw new Error(`Admin API ${res.status}`);
   const data = await res.json();
@@ -103,7 +103,7 @@ export async function adminFetchHubRequests(): Promise<HubRequestRow[]> {
 export async function adminStlFileUrl(ticketId: string): Promise<string> {
   const res = await fetch(
     `${API_BASE}/api/admin/hub-requests/${encodeURIComponent(ticketId)}/file`,
-    { headers: { 'x-admin-key': getAdminPasskey() } },
+    { headers: getAdminAuthHeaders() },
   );
   if (!res.ok) throw new Error(`File URL failed (${res.status})`);
   const data = await res.json();

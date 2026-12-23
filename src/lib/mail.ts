@@ -5,7 +5,7 @@
  * because anon clients must never read email content.
  */
 
-import { getAdminPasskey } from './orderPipeline';
+import { getAdminAuthHeaders } from './orderPipeline';
 
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') || '';
 
@@ -23,7 +23,7 @@ export interface MailMessage extends MailListItem {
   body_text: string | null;
 }
 
-const headers = () => ({ 'x-admin-key': getAdminPasskey() });
+const headers = () => getAdminAuthHeaders();
 
 export function mailApiConfigured(): boolean {
   return Boolean(API_BASE);

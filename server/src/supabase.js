@@ -40,6 +40,13 @@ export const ALLOWED_ORIGIN = configuredOrigins.length > 0
   : [
       'http://localhost:5173',
       'http://localhost:4173',
+      'https://admin.mxsourav.dev',
       'https://studio.mxsourav.dev',
       'https://stan-studio.vercel.app',
     ];
+
+export const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+export const ADMIN_ALLOWED_EMAILS = (process.env.ADMIN_ALLOWED_EMAILS || 'mxsourav56@gmail.com')
+  .split(',')
+  .map((s) => s.trim().toLowerCase())
+  .filter(Boolean);

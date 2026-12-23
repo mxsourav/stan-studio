@@ -3,7 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import crypto from 'node:crypto';
-import { supabase, ADMIN_SECRET_KEY, PORT, ALLOWED_ORIGIN } from './supabase.js';
+import { supabase, ADMIN_SECRET_KEY, GOOGLE_CLIENT_ID, ADMIN_ALLOWED_EMAILS, PORT, ALLOWED_ORIGIN } from './supabase.js';
 import { syncInbox, sendMail, mailConfigured } from './mail.js';
 import { fetchSeoOverview, submitSitemap } from './gsc.js';
 
@@ -76,15 +76,56 @@ function generateOrderId() {
   return `STAN-${yy}${mm}${dd}-${rand}`;
 }
 
-// Constant-time admin passkey verification
-function requireAdmin(req, res) {
+// In-memory short-TTL cache for verified Google ID tokens (reduces network latency)
+const googleTokenCache = new Map();
+
+async function verifyGoogleIdToken(idToken) {
+  const cached = googleTokenCache.get(idToken);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.payload;
+  }
+  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+  if (!res.ok) return null;
+  const payload = await res.json();
+  if (GOOGLE_CLIENT_ID && payload.aud !== GOOGLE_CLIENT_ID) return null;
+  if (payload.email_verified !== 'true' && payload.email_verified !== true) return null;
+  const email = String(payload.email || '').toLowerCase();
+  if (!email || !ADMIN_ALLOWED_EMAILS.includes(email)) return null;
+  const expMs = Number(payload.exp || 0) * 1000;
+  const ttlMs = Math.min(Math.max(expMs - Date.now(), 0), 5 * 60 * 1000);
+  if (ttlMs > 0) {
+    googleTokenCache.set(idToken, { payload, expiresAt: Date.now() + ttlMs });
+  }
+  return payload;
+}
+
+// Constant-time admin passkey OR verified Google ID token (locked to ADMIN_ALLOWED_EMAILS)
+async function requireAdmin(req, res) {
+  const authHeader = req.get('authorization');
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const idToken = authHeader.slice(7).trim();
+    if (idToken) {
+      try {
+        const user = await verifyGoogleIdToken(idToken);
+        if (user) {
+          req.adminUser = { email: user.email, name: user.name, picture: user.picture };
+          return true;
+        }
+      } catch {
+        // Fall through to unauthorized response
+      }
+      res.status(401).json({ ok: false, error: 'Unauthorized — Google account is not permitted or token expired' });
+      return false;
+    }
+  }
+
   if (!ADMIN_SECRET_KEY) {
     res.status(503).json({ ok: false, error: 'Admin access is not configured on this server.' });
     return false;
   }
   const key = req.get('x-admin-key');
   if (!key || typeof key !== 'string') {
-    res.status(401).json({ ok: false, error: 'Unauthorized — missing admin key' });
+    res.status(401).json({ ok: false, error: 'Unauthorized — sign in with Google or provide admin key' });
     return false;
   }
   const keyBuf = Buffer.from(key);
@@ -147,14 +188,14 @@ app.post('/api/orders', orderLimiter, async (req, res) => {
 });
 
 // ─── admin: auth verification ───────────────────────────────────────────────
-app.get('/api/admin/verify', adminLimiter, (req, res) => {
-  if (!requireAdmin(req, res)) return;
-  res.json({ ok: true });
+app.get('/api/admin/verify', adminLimiter, async (req, res) => {
+  if (!(await requireAdmin(req, res))) return;
+  res.json({ ok: true, user: req.adminUser || null });
 });
 
 // ─── admin: list orders ──────────────────────────────────────────────────────
 app.get('/api/admin/orders', adminLimiter, async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   const { data, error } = await supabase
     .from('orders')
     .select('*')
@@ -166,7 +207,7 @@ app.get('/api/admin/orders', adminLimiter, async (req, res) => {
 
 // ─── admin: update status / notes ────────────────────────────────────────────
 app.patch('/api/admin/orders/:orderId', adminLimiter, async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   const { orderId } = req.params;
   const patch = {};
   if (req.body.status) {
@@ -345,7 +386,7 @@ app.post('/api/forge/tripo', orderLimiter, async (req, res) => {
 });
 
 app.get('/api/admin/hub-requests', adminLimiter, async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   const { data, error } = await supabase
     .from('hub_requests')
     .select('*')
@@ -356,7 +397,7 @@ app.get('/api/admin/hub-requests', adminLimiter, async (req, res) => {
 });
 
 app.get('/api/admin/hub-requests/:ticketId/file', adminLimiter, async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   const { data: row, error } = await supabase
     .from('hub_requests')
     .select('storage_path')
@@ -385,7 +426,7 @@ export default app;
 
 // Cached inbox list (light rows — no bodies; bodies load per message)
 app.get('/api/admin/emails', adminLimiter, async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   const { data, error } = await supabase
     .from('emails')
     .select('message_id, sender, recipient, subject, is_read, received_at')
@@ -398,7 +439,7 @@ app.get('/api/admin/emails', adminLimiter, async (req, res) => {
 // Fresh IMAP fetch from Titan; returns the parsed messages directly so the
 // panel renders instantly (the Supabase cache upsert happens inside sync).
 app.post('/api/admin/emails/sync', emailSyncLimiter, async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   try {
     const limit = Math.min(Number(req.body?.limit) || 30, 100);
     const emails = await syncInbox(limit);
@@ -411,7 +452,7 @@ app.post('/api/admin/emails/sync', emailSyncLimiter, async (req, res) => {
 
 // Full message (bodies) for the reader pane
 app.get('/api/admin/emails/:messageId', adminLimiter, async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   const { data, error } = await supabase
     .from('emails')
     .select('*')
@@ -423,7 +464,7 @@ app.get('/api/admin/emails/:messageId', adminLimiter, async (req, res) => {
 });
 
 app.post('/api/admin/emails/read', adminLimiter, async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   const messageId = req.body?.message_id;
   if (!messageId) return res.status(400).json({ ok: false, error: 'message_id is required' });
   const { error } = await supabase.from('emails').update({ is_read: true }).eq('message_id', messageId);
@@ -432,7 +473,7 @@ app.post('/api/admin/emails/read', adminLimiter, async (req, res) => {
 });
 
 app.post('/api/admin/emails/send', emailSendLimiter, async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   try {
     const result = await sendMail({
       to: req.body?.to,
@@ -450,7 +491,7 @@ app.post('/api/admin/emails/send', emailSendLimiter, async (req, res) => {
 // Google Search Console (SEO Analytics & Sitemaps)
 // ═══════════════════════════════════════════════════════════════════════════
 app.get('/api/admin/seo', adminLimiter, async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   try {
     const days = Number(req.query?.days) || 90;
     const overview = await fetchSeoOverview(days);
@@ -462,7 +503,7 @@ app.get('/api/admin/seo', adminLimiter, async (req, res) => {
 });
 
 app.post('/api/admin/seo/submit-sitemap', adminLimiter, async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   try {
     const result = await submitSitemap(req.body?.feedpath);
     res.json({ ok: true, ...result });
