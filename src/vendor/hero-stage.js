@@ -2052,17 +2052,8 @@ window.toggleTheme = function () {
     window.applyTheme(!isCurrentlyDark, true);
 };
 
-// Initial Theme Detection and Application
-const savedTheme = (function () {
-    try {
-        const t = localStorage.getItem('stan_theme');
-        if (t === 'dark' || t === 'light') return t === 'dark';
-        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    } catch (e) {
-        return false;
-    }
-})();
-window.applyTheme(savedTheme, false);
+// Initial Theme Detection and Application (obsidian dark mode is permanent)
+window.applyTheme(true, false);
 
 // Initial Code Readout Render
 syncCalibInputsFromState();

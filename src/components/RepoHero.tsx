@@ -28,6 +28,9 @@ export default function RepoHero() {
     let disposed = false;
     let cleanupStage: (() => void) | undefined;
 
+    // Guarantee dark-mode class is present on first frame before async WebGL init.
+    document.body.classList.add('dark-mode');
+
     const bootDispersion = () => {
       window.HeroDispersion?.init?.({ canvasId: 'hero-dispersion-canvas', heroId: 'hero-brand' });
       window.HeroDispersion?.setTheme?.(true);
