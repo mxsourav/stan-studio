@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Wordmark from '../components/Wordmark';
 import {
+  ADMIN_UNAUTHORIZED_EVENT,
   adminApiConfigured,
   adminFetchOrders,
   adminUpdateStatus,
@@ -9,6 +10,7 @@ import {
   adminVerifyPasskey,
   GOOGLE_TOKEN_KEY,
   GOOGLE_USER_KEY,
+  isJwtExpired,
   type AdminGoogleUser,
   type AdminOrder,
 } from '../lib/orderPipeline';
@@ -106,7 +108,18 @@ declare global {
 }
 
 export default function Admin() {
-  const [unlocked, setUnlocked] = useState<boolean>(() => sessionStorage.getItem(SESSION_KEY) === '1');
+  const [unlocked, setUnlocked] = useState<boolean>(() => {
+    if (sessionStorage.getItem(SESSION_KEY) !== '1') return false;
+    const token = sessionStorage.getItem(GOOGLE_TOKEN_KEY);
+    if (token && isJwtExpired(token)) {
+      sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(GOOGLE_TOKEN_KEY);
+      sessionStorage.removeItem(GOOGLE_USER_KEY);
+      sessionStorage.removeItem(GSC_ACCESS_TOKEN_KEY);
+      return false;
+    }
+    return true;
+  });
   const [googleUser, setGoogleUser] = useState<AdminGoogleUser | null>(() => {
     try {
       const raw = sessionStorage.getItem(GOOGLE_USER_KEY);
@@ -120,6 +133,21 @@ export default function Admin() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onExpired = () => {
+      sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(PASSKEY_KEY);
+      sessionStorage.removeItem(GOOGLE_TOKEN_KEY);
+      sessionStorage.removeItem(GOOGLE_USER_KEY);
+      sessionStorage.removeItem(GSC_ACCESS_TOKEN_KEY);
+      setGoogleUser(null);
+      setUnlocked(false);
+      setAuthError('Session expired — please sign in again.');
+    };
+    window.addEventListener(ADMIN_UNAUTHORIZED_EVENT, onExpired);
+    return () => window.removeEventListener(ADMIN_UNAUTHORIZED_EVENT, onExpired);
+  }, []);
 
   useEffect(() => {
     if (unlocked || !GOOGLE_CLIENT_ID) return;

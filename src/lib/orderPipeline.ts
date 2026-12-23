@@ -110,6 +110,26 @@ export interface AdminOrder {
 
 export const GOOGLE_TOKEN_KEY = 'stan-admin-google-token';
 export const GOOGLE_USER_KEY = 'stan-admin-google-user';
+export const ADMIN_UNAUTHORIZED_EVENT = 'stan-admin-unauthorized';
+
+export function isJwtExpired(token: string): boolean {
+  try {
+    const part = token.split('.')[1];
+    if (!part) return true;
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const json = JSON.parse(atob(base64)) as { exp?: number };
+    if (!json.exp) return false;
+    return Date.now() >= json.exp * 1000 - 15_000;
+  } catch {
+    return true;
+  }
+}
+
+export function notifyAdminUnauthorized(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(ADMIN_UNAUTHORIZED_EVENT));
+  }
+}
 
 export interface AdminGoogleUser {
   email: string;
@@ -172,6 +192,10 @@ export async function adminFetchOrders(): Promise<AdminOrder[]> {
   const res = await fetch(`${API_BASE}/api/admin/orders`, {
     headers: getAdminAuthHeaders(),
   });
+  if (res.status === 401) {
+    notifyAdminUnauthorized();
+    throw new Error('Session expired — please sign in again.');
+  }
   if (!res.ok) throw new Error(`Admin API ${res.status}`);
   const data = await res.json();
   return data.orders as AdminOrder[];
@@ -183,5 +207,9 @@ export async function adminUpdateStatus(orderId: string, status: string): Promis
     headers: { 'Content-Type': 'application/json', ...getAdminAuthHeaders() },
     body: JSON.stringify({ status }),
   });
+  if (res.status === 401) {
+    notifyAdminUnauthorized();
+    throw new Error('Session expired — please sign in again.');
+  }
   if (!res.ok) throw new Error(`Status update failed (${res.status})`);
 }

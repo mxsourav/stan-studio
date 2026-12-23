@@ -1,4 +1,4 @@
-import { API_BASE, getAdminAuthHeaders } from './orderPipeline';
+import { API_BASE, getAdminAuthHeaders, notifyAdminUnauthorized } from './orderPipeline';
 
 export interface SeoMetricRow {
   key: string;
@@ -59,6 +59,10 @@ export async function adminFetchSeo(days = 90): Promise<SeoOverview> {
   const res = await fetch(`${API_BASE}/api/admin/seo?days=${encodeURIComponent(String(days))}`, {
     headers: gscHeaders(),
   });
+  if (res.status === 401) {
+    notifyAdminUnauthorized();
+    throw new Error('Session expired — please sign in again.');
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `SEO API ${res.status}`);
   return data as SeoOverview;
