@@ -111,10 +111,14 @@ export async function fetchSeoOverview(days = 90, overrideAccessToken = null) {
   const endDate = dateOffset(1);
   const queryUrl = `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(DEFAULT_SITE)}/searchAnalytics/query`;
 
-  const [totalsRes, queriesRes, pagesRes, countriesRes, sitemapsRes] = await Promise.all([
+  const [totalsRes, dailyRes, queriesRes, pagesRes, countriesRes, sitemapsRes] = await Promise.all([
     gscFetch(queryUrl, token, {
       method: 'POST',
       body: JSON.stringify({ startDate, endDate }),
+    }),
+    gscFetch(queryUrl, token, {
+      method: 'POST',
+      body: JSON.stringify({ startDate, endDate, dimensions: ['date'], rowLimit: 400 }),
     }),
     gscFetch(queryUrl, token, {
       method: 'POST',
@@ -150,6 +154,13 @@ export async function fetchSeoOverview(days = 90, overrideAccessToken = null) {
       ctr: t.ctr || 0,
       position: t.position || 0,
     },
+    daily: (dailyRes.rows || [])
+      .map((r) => ({
+        date: r.keys?.[0] || '',
+        clicks: r.clicks || 0,
+        impressions: r.impressions || 0,
+      }))
+      .sort((a, b) => a.date.localeCompare(b.date)),
     queries: (queriesRes.rows || []).map((r) => ({
       key: r.keys?.[0] || '',
       clicks: r.clicks || 0,

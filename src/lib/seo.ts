@@ -17,6 +17,12 @@ export interface SeoSitemap {
   isPending: boolean;
 }
 
+export interface SeoDailyPoint {
+  date: string;
+  clicks: number;
+  impressions: number;
+}
+
 export interface SeoOverview {
   ok: boolean;
   configured: boolean;
@@ -31,6 +37,7 @@ export interface SeoOverview {
     ctr: number;
     position: number;
   } | null;
+  daily?: SeoDailyPoint[];
   queries: SeoMetricRow[];
   pages: SeoMetricRow[];
   countries: SeoMetricRow[];

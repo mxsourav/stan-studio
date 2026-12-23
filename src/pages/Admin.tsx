@@ -493,11 +493,7 @@ function AdminDashboard({ googleUser }: { googleUser: AdminGoogleUser | null }) 
           notify={(m) => setToast(m)}
         />
       )}
-      {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-2xl border border-red-400/25 bg-red-500/15 px-5 py-3 text-[13px] text-red-200">
-          {toast}
-        </div>
-      )}
+      {toast && <AdminToast message={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }
@@ -1417,119 +1413,337 @@ function AnalyticsSeoPane({
           </div>
         )}
 
-        {configured && data?.configured && data.totals && (
-          <div className="mt-5 space-y-6">
-            {/* KPI summary */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[
-                ['Clicks', String(data.totals.clicks)],
-                ['Impressions', String(data.totals.impressions)],
-                ['Avg CTR', `${(data.totals.ctr * 100).toFixed(1)}%`],
-                ['Avg Position', data.totals.position.toFixed(1)],
-              ].map(([label, val]) => (
-                <div key={label} className="rounded-xl border border-white/[0.08] bg-black/40 p-3.5">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-white/40">{label}</div>
-                  <div className="mt-1 font-mono text-xl font-bold text-white tabular-nums">{val}</div>
-                </div>
-              ))}
-            </div>
+        {configured && data?.configured && data.totals && (() => {
+          const COUNTRY_NAMES: Record<string, string> = {
+            ind: 'India', usa: 'United States', gbr: 'United Kingdom', bra: 'Brazil',
+            deu: 'Germany', bgd: 'Bangladesh', hkg: 'Hong Kong', kor: 'South Korea',
+            can: 'Canada', aus: 'Australia', fra: 'France', jpn: 'Japan', sgp: 'Singapore',
+            nld: 'Netherlands', ita: 'Italy', esp: 'Spain', are: 'UAE', pak: 'Pakistan',
+          };
+          const countryLabel = (code: string) => COUNTRY_NAMES[code.toLowerCase()] || code.toUpperCase();
 
-            {/* Queries & Pages */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="rounded-xl border border-white/[0.08] bg-black/30 p-4">
-                <h3 className="font-mono text-[11px] uppercase tracking-wider text-white/50">Top Queries</h3>
-                {data.queries.length === 0 ? (
-                  <p className="mt-3 text-[12px] text-white/40">No queries in this window yet.</p>
-                ) : (
-                  <div className="mt-3 space-y-1.5">
-                    {data.queries.map((q) => (
-                      <div key={q.key} className="flex items-center justify-between gap-3 text-[12.5px]">
-                        <span className="truncate text-white/85">{q.key}</span>
-                        <span className="shrink-0 font-mono text-[11px] text-white/50 tabular-nums">
-                          {q.clicks}c · {q.impressions}i
-                        </span>
-                      </div>
-                    ))}
+          // Deduplicate http/https versions of the same URL cleanly
+          const mergedPagesMap = new Map<string, { key: string; clicks: number; impressions: number; positionSum: number; count: number }>();
+          for (const p of data.pages) {
+            const clean = p.key.replace(/^https?:\/\//, '');
+            const existing = mergedPagesMap.get(clean);
+            if (existing) {
+              existing.clicks += p.clicks;
+              existing.impressions += p.impressions;
+              existing.positionSum += p.position || 0;
+              existing.count += 1;
+            } else {
+              mergedPagesMap.set(clean, {
+                key: clean,
+                clicks: p.clicks,
+                impressions: p.impressions,
+                positionSum: p.position || 0,
+                count: 1,
+              });
+            }
+          }
+          const mergedPages = Array.from(mergedPagesMap.values())
+            .sort((a, b) => b.impressions - a.impressions || b.clicks - a.clicks)
+            .slice(0, 8);
+
+          const maxQueryImp = Math.max(1, ...data.queries.map((q) => q.impressions));
+          const maxPageImp = Math.max(1, ...mergedPages.map((p) => p.impressions));
+          const totalCountryImp = Math.max(1, data.countries.reduce((s, c) => s + c.impressions, 0));
+
+          const daily = data.daily || [];
+          const maxDailyImp = Math.max(1, ...daily.map((d) => Math.max(d.impressions, d.clicks)));
+          const chartW = 760;
+          const chartH = 160;
+          const padX = 16;
+          const padY = 18;
+          const xFor = (i: number) =>
+            daily.length <= 1 ? chartW / 2 : padX + (i / (daily.length - 1)) * (chartW - padX * 2);
+          const yFor = (v: number) => chartH - padY - (v / maxDailyImp) * (chartH - padY * 2);
+
+          const impPath = daily.map((d, i) => `${i === 0 ? 'M' : 'L'}${xFor(i).toFixed(1)},${yFor(d.impressions).toFixed(1)}`).join(' ');
+          const impArea = daily.length
+            ? `${impPath} L${xFor(daily.length - 1).toFixed(1)},${(chartH - padY).toFixed(1)} L${xFor(0).toFixed(1)},${(chartH - padY).toFixed(1)} Z`
+            : '';
+          const clkPath = daily.map((d, i) => `${i === 0 ? 'M' : 'L'}${xFor(i).toFixed(1)},${yFor(d.clicks).toFixed(1)}`).join(' ');
+
+          const kpis = [
+            { label: 'Total Clicks', val: String(data.totals.clicks), hint: 'Visitors from Google', accent: 'text-emerald-300', dot: 'bg-emerald-400', ring: 'border-emerald-400/20 bg-emerald-400/[0.04]' },
+            { label: 'Impressions', val: String(data.totals.impressions), hint: 'Times shown in search', accent: 'text-sky-300', dot: 'bg-sky-400', ring: 'border-sky-400/20 bg-sky-400/[0.04]' },
+            { label: 'Click Rate (CTR)', val: `${(data.totals.ctr * 100).toFixed(1)}%`, hint: 'Clicks per 100 views', accent: 'text-amber-300', dot: 'bg-amber-400', ring: 'border-amber-400/20 bg-amber-400/[0.04]' },
+            { label: 'Avg Ranking', val: `#${data.totals.position.toFixed(1)}`, hint: data.totals.position <= 10 ? 'On Google Page 1!' : 'Lower is better', accent: 'text-violet-300', dot: 'bg-violet-400', ring: 'border-violet-400/20 bg-violet-400/[0.04]' },
+          ];
+
+          return (
+            <div className="mt-5 space-y-5">
+              {/* Visual KPI Cards */}
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {kpis.map((k) => (
+                  <div key={k.label} className={`rounded-2xl border p-4 ${k.ring}`}>
+                    <div className="flex items-center gap-2">
+                      <span className={`h-2 w-2 rounded-full ${k.dot}`} />
+                      <span className="text-[11px] font-medium text-white/65">{k.label}</span>
+                    </div>
+                    <div className={`mt-2 font-mono text-2xl font-bold tabular-nums sm:text-[28px] ${k.accent}`}>
+                      {k.val}
+                    </div>
+                    <div className="mt-1 text-[11px] text-white/40">{k.hint}</div>
                   </div>
-                )}
+                ))}
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-black/30 p-4">
-                <h3 className="font-mono text-[11px] uppercase tracking-wider text-white/50">Top Pages</h3>
-                {data.pages.length === 0 ? (
-                  <p className="mt-3 text-[12px] text-white/40">No page impressions in this window yet.</p>
-                ) : (
-                  <div className="mt-3 space-y-1.5">
-                    {data.pages.map((p) => (
-                      <div key={p.key} className="flex items-center justify-between gap-3 text-[12.5px]">
-                        <span className="truncate font-mono text-[11.5px] text-white/80">
-                          {p.key.replace(/^https?:\/\//, '')}
-                        </span>
-                        <span className="shrink-0 font-mono text-[11px] text-white/50 tabular-nums">
-                          {p.clicks}c · {p.impressions}i
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Countries & Sitemaps */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="rounded-xl border border-white/[0.08] bg-black/30 p-4">
-                <h3 className="font-mono text-[11px] uppercase tracking-wider text-white/50">Countries</h3>
-                {data.countries.length === 0 ? (
-                  <p className="mt-3 text-[12px] text-white/40">No country data yet.</p>
-                ) : (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {data.countries.map((c) => (
-                      <span
-                        key={c.key}
-                        className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] text-white/75"
-                      >
-                        {c.key.toUpperCase()} · {c.clicks}c / {c.impressions}i
+              {/* Daily Performance Chart */}
+              {daily.length > 0 && (
+                <div className="rounded-2xl border border-white/[0.08] bg-black/35 p-4 sm:p-5">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-[13.5px] font-semibold text-white">Search Visibility Trend</h3>
+                      <p className="text-[11px] text-white/40">Daily Google impressions vs. clicks</p>
+                    </div>
+                    <div className="flex items-center gap-4 text-[11px] text-white/65">
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-sm bg-sky-400/80" /> Impressions
                       </span>
-                    ))}
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-sm bg-emerald-400" /> Clicks
+                      </span>
+                    </div>
                   </div>
-                )}
+                  <div className="w-full overflow-hidden">
+                    <svg viewBox={`0 0 ${chartW} ${chartH}`} className="h-[170px] w-full">
+                      <defs>
+                        <linearGradient id="seoImpGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.32" />
+                          <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.02" />
+                        </linearGradient>
+                      </defs>
+                      {[0, 0.5, 1].map((t) => {
+                        const y = padY + t * (chartH - padY * 2);
+                        return (
+                          <line key={t} x1={padX} y1={y} x2={chartW - padX} y2={y} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 4" />
+                        );
+                      })}
+                      {impArea && <path d={impArea} fill="url(#seoImpGrad)" />}
+                      {impPath && <path d={impPath} fill="none" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />}
+                      {clkPath && <path d={clkPath} fill="none" stroke="#34d399" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />}
+                      {daily.map((d, i) => (
+                        <g key={d.date}>
+                          <circle cx={xFor(i)} cy={yFor(d.impressions)} r="3" fill="#38bdf8">
+                            <title>{`${d.date}: ${d.impressions} impressions, ${d.clicks} clicks`}</title>
+                          </circle>
+                          {d.clicks > 0 && (
+                            <circle cx={xFor(i)} cy={yFor(d.clicks)} r="3.5" fill="#34d399">
+                              <title>{`${d.date}: ${d.clicks} clicks`}</title>
+                            </circle>
+                          )}
+                        </g>
+                      ))}
+                    </svg>
+                    <div className="mt-1 flex justify-between px-2 font-mono text-[10px] text-white/35">
+                      <span>{daily[0]?.date}</span>
+                      {daily.length > 2 && <span>{daily[Math.floor(daily.length / 2)]?.date}</span>}
+                      <span>{daily[daily.length - 1]?.date}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Queries & Pages with Visual Progress Bars */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className="rounded-2xl border border-white/[0.08] bg-black/30 p-4 sm:p-5">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="text-[13.5px] font-semibold text-white">What People Searched</h3>
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-white/35">Views · Clicks</span>
+                  </div>
+                  {data.queries.length === 0 ? (
+                    <p className="mt-3 text-[12px] text-white/40">No queries in this window yet.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {data.queries.map((q) => {
+                        const pct = Math.max(4, Math.round((q.impressions / maxQueryImp) * 100));
+                        return (
+                          <div key={q.key} className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-3 text-[12.5px]">
+                              <span className="truncate font-medium text-white/90">{q.key}</span>
+                              <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] tabular-nums">
+                                <span className="rounded-md bg-sky-400/10 px-1.5 py-0.5 text-sky-300">{q.impressions} views</span>
+                                <span className="rounded-md bg-emerald-400/10 px-1.5 py-0.5 text-emerald-300">{q.clicks} clicks</span>
+                              </div>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                              <div className="h-full rounded-full bg-gradient-to-r from-sky-400/80 to-emerald-400/80" style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border border-white/[0.08] bg-black/30 p-4 sm:p-5">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="text-[13.5px] font-semibold text-white">Top Pages on Google</h3>
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-white/35">Views · Clicks</span>
+                  </div>
+                  {mergedPages.length === 0 ? (
+                    <p className="mt-3 text-[12px] text-white/40">No page impressions in this window yet.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {mergedPages.map((p) => {
+                        const pct = Math.max(4, Math.round((p.impressions / maxPageImp) * 100));
+                        const avgRank = p.count ? p.positionSum / p.count : 0;
+                        return (
+                          <div key={p.key} className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-3 text-[12px]">
+                              <span className="truncate font-mono text-white/85">{p.key}</span>
+                              <div className="flex shrink-0 items-center gap-1.5 font-mono text-[10.5px] tabular-nums">
+                                {avgRank > 0 && <span className="rounded-md bg-violet-400/10 px-1.5 py-0.5 text-violet-300">#{avgRank.toFixed(0)}</span>}
+                                <span className="rounded-md bg-sky-400/10 px-1.5 py-0.5 text-sky-300">{p.impressions} views</span>
+                                <span className="rounded-md bg-emerald-400/10 px-1.5 py-0.5 text-emerald-300">{p.clicks} clicks</span>
+                              </div>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                              <div className="h-full rounded-full bg-gradient-to-r from-violet-400/75 to-sky-400/80" style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-black/30 p-4">
-                <h3 className="font-mono text-[11px] uppercase tracking-wider text-white/50">Sitemaps</h3>
-                <div className="mt-3 space-y-2">
-                  {SITEMAP_TARGETS.map((url) => {
-                    const status = data.sitemaps.find((s) => s.path === url);
-                    return (
-                      <div key={url} className="flex items-center justify-between gap-2 text-[11.5px]">
-                        <div className="min-w-0">
-                          <div className="truncate font-mono text-white/80">{url.replace('https://', '')}</div>
-                          {status && (
-                            <div className="font-mono text-[10px] text-white/40">
-                              {status.errors > 0 ? `${status.errors} errors` : 'OK'}
-                              {status.warnings > 0 ? ` · ${status.warnings} warnings` : ''}
+              {/* Countries & Sitemaps */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className="rounded-2xl border border-white/[0.08] bg-black/30 p-4 sm:p-5">
+                  <h3 className="mb-3 text-[13.5px] font-semibold text-white">Audience by Country</h3>
+                  {data.countries.length === 0 ? (
+                    <p className="mt-3 text-[12px] text-white/40">No country data yet.</p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {data.countries.map((c) => {
+                        const share = Math.max(2, Math.round((c.impressions / totalCountryImp) * 100));
+                        return (
+                          <div key={c.key} className="space-y-1">
+                            <div className="flex items-center justify-between text-[12px]">
+                              <span className="font-medium text-white/85">{countryLabel(c.key)}</span>
+                              <span className="font-mono text-[11px] text-white/55 tabular-nums">
+                                {share}% · {c.impressions} views · {c.clicks} clicks
+                              </span>
                             </div>
-                          )}
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                              <div className="h-full rounded-full bg-emerald-400/80" style={{ width: `${share}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border border-white/[0.08] bg-black/30 p-4 sm:p-5">
+                  <h3 className="mb-3 text-[13.5px] font-semibold text-white">Sitemap Health</h3>
+                  <div className="space-y-2.5">
+                    {SITEMAP_TARGETS.map((url) => {
+                      const status = data.sitemaps.find((s) => s.path === url);
+                      const isOk = status && status.errors === 0;
+                      return (
+                        <div key={url} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-white/[0.025] p-3">
+                          <div className="min-w-0">
+                            <div className="truncate font-mono text-[12px] text-white/85">{url.replace('https://', '')}</div>
+                            <div className="mt-1 flex items-center gap-1.5 text-[10.5px]">
+                              <span className={`h-1.5 w-1.5 rounded-full ${isOk ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+                              <span className={isOk ? 'text-emerald-300' : 'text-amber-200'}>
+                                {status ? (status.errors > 0 ? `${status.errors} errors` : 'Indexed & healthy') : 'Not submitted yet'}
+                              </span>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => void handleSubmitSitemap(url)}
+                            disabled={submitting === url}
+                            className="shrink-0 rounded-full border border-white/12 bg-white/[0.07] px-3.5 py-1.5 text-[11px] font-medium text-white/85 transition hover:bg-white/[0.14] disabled:opacity-40"
+                          >
+                            {submitting === url ? 'Sending…' : 'Resubmit'}
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => void handleSubmitSitemap(url)}
-                          disabled={submitting === url}
-                          className="shrink-0 rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-1 font-mono text-[10px] text-white/80 transition hover:bg-white/[0.12] disabled:opacity-40"
-                        >
-                          {submitting === url ? 'Sending…' : 'Resubmit'}
-                        </button>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
     </div>
   );
 }
 
-       
+/* ───────────────────────────────────────────────────────────────────────────
+   AdminToast — top-right glass notification with auto-dismiss + swipe-away
+   ─────────────────────────────────────────────────────────────────────────── */
+function AdminToast({ message, onClose }: { message: string; onClose: () => void }) {
+  const [dragX, setDragX] = useState(0);
+  const startXRef = useRef<number | null>(null);
+  const isSuccess = /connected|submitted|sent|saved|ok|updated|synced/i.test(message);
+
+  useEffect(() => {
+    const timer = window.setTimeout(onClose, 4200);
+    return () => window.clearTimeout(timer);
+  }, [message, onClose]);
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    startXRef.current = e.clientX;
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (startXRef.current === null) return;
+    const dx = e.clientX - startXRef.current;
+    if (dx > 0) setDragX(dx);
+  };
+  const onPointerUp = () => {
+    if (dragX > 70) {
+      onClose();
+    } else {
+      setDragX(0);
+    }
+    startXRef.current = null;
+  };
+
+  const opacity = Math.max(0.15, 1 - dragX / 180);
+
+  return (
+    <div
+      role="status"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      style={{ transform: `translateX(${dragX}px)`, opacity }}
+      className={`fixed right-4 top-20 z-50 flex max-w-sm touch-pan-y select-none items-center gap-3 rounded-2xl border px-4 py-3 text-[12.5px] shadow-[0_18px_45px_rgba(0,0,0,0.75)] backdrop-blur-2xl transition-[transform,opacity] ${
+        startXRef.current === null ? 'duration-200' : 'duration-0'
+      } ${
+        isSuccess
+          ? 'border-emerald-400/25 bg-[#0d1412]/90 text-emerald-100'
+          : 'border-white/15 bg-[#121215]/92 text-white/90'
+      }`}
+    >
+      <span
+        className={`h-2 w-2 shrink-0 rounded-full ${
+          isSuccess
+            ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]'
+            : 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]'
+        }`}
+      />
+      <span className="min-w-0 flex-1 leading-snug">{message}</span>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Dismiss notification"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-[13px] text-white/50 transition hover:bg-white/[0.12] hover:text-white"
+      >
+        ×
+      </button>
+    </div>
+  );
+}
