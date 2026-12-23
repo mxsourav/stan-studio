@@ -3,11 +3,13 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api/
+Disallow: /shadow-tool.html
 
 User-agent: Googlebot
 Allow: /
 Disallow: /admin
 Disallow: /api/
+Disallow: /shadow-tool.html
 
 User-agent: Googlebot-Image
 Allow: /
@@ -16,6 +18,7 @@ User-agent: Bingbot
 Allow: /
 Disallow: /admin
 Disallow: /api/
+Disallow: /shadow-tool.html
 
 # Host & Sitemap
 Host: https://studio.mxsourav.dev

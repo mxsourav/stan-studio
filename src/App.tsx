@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Home from './pages/Home';
 import Studio from './pages/Studio';
@@ -89,6 +90,7 @@ export default function App() {
     <BrowserRouter>
       <RouteMeta />
       <AppRoutes />
+      <Analytics />
     </BrowserRouter>
   );
 }
