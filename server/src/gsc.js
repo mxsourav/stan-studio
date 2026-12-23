@@ -86,23 +86,26 @@ async function gscFetch(url, token, options = {}) {
   return text ? JSON.parse(text) : {};
 }
 
-export async function fetchSeoOverview(days = 90) {
-  const sa = loadServiceAccount();
-  if (!sa) {
-    return {
-      configured: false,
-      siteUrl: DEFAULT_SITE,
-      serviceAccountEmail: null,
-      days,
-      totals: null,
-      queries: [],
-      pages: [],
-      countries: [],
-      sitemaps: [],
-    };
+export async function fetchSeoOverview(days = 90, overrideAccessToken = null) {
+  let token = overrideAccessToken ? String(overrideAccessToken).trim() : null;
+  let sa = null;
+  if (!token) {
+    sa = loadServiceAccount();
+    if (!sa) {
+      return {
+        configured: false,
+        siteUrl: DEFAULT_SITE,
+        serviceAccountEmail: null,
+        days,
+        totals: null,
+        queries: [],
+        pages: [],
+        countries: [],
+        sitemaps: [],
+      };
+    }
+    token = await getAccessToken(sa);
   }
-
-  const token = await getAccessToken(sa);
   const safeDays = Math.min(Math.max(Number(days) || 90, 7), 365);
   const startDate = dateOffset(safeDays);
   const endDate = dateOffset(1);
@@ -135,8 +138,9 @@ export async function fetchSeoOverview(days = 90) {
 
   return {
     configured: true,
+    authMode: overrideAccessToken ? 'google-oauth' : 'service-account',
     siteUrl: DEFAULT_SITE,
-    serviceAccountEmail: sa.client_email,
+    serviceAccountEmail: sa?.client_email || null,
     days: safeDays,
     startDate,
     endDate,
@@ -176,13 +180,16 @@ export async function fetchSeoOverview(days = 90) {
   };
 }
 
-export async function submitSitemap(feedpath) {
-  const sa = loadServiceAccount();
-  if (!sa) throw new Error('GSC_SERVICE_ACCOUNT_JSON is not configured on the server.');
+export async function submitSitemap(feedpath, overrideAccessToken = null) {
+  let token = overrideAccessToken ? String(overrideAccessToken).trim() : null;
+  if (!token) {
+    const sa = loadServiceAccount();
+    if (!sa) throw new Error('Connect Google Search Console first or configure GSC_SERVICE_ACCOUNT_JSON.');
+    token = await getAccessToken(sa);
+  }
   if (!feedpath || !feedpath.startsWith('https://')) {
     throw new Error('Sitemap URL must start with https://');
   }
-  const token = await getAccessToken(sa);
   const url = `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(DEFAULT_SITE)}/sitemaps/${encodeURIComponent(feedpath)}`;
   await gscFetch(url, token, { method: 'PUT' });
   return { siteUrl: DEFAULT_SITE, feedpath };

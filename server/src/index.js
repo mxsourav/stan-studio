@@ -494,7 +494,8 @@ app.get('/api/admin/seo', adminLimiter, async (req, res) => {
   if (!(await requireAdmin(req, res))) return;
   try {
     const days = Number(req.query?.days) || 90;
-    const overview = await fetchSeoOverview(days);
+    const gscToken = req.get('x-gsc-access-token') || null;
+    const overview = await fetchSeoOverview(days, gscToken);
     res.json({ ok: true, ...overview });
   } catch (e) {
     console.error('[gsc] overview failed:', e.message);
@@ -505,7 +506,8 @@ app.get('/api/admin/seo', adminLimiter, async (req, res) => {
 app.post('/api/admin/seo/submit-sitemap', adminLimiter, async (req, res) => {
   if (!(await requireAdmin(req, res))) return;
   try {
-    const result = await submitSitemap(req.body?.feedpath);
+    const gscToken = req.get('x-gsc-access-token') || null;
+    const result = await submitSitemap(req.body?.feedpath, gscToken);
     res.json({ ok: true, ...result });
   } catch (e) {
     console.error('[gsc] sitemap submit failed:', e.message);

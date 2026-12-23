@@ -30,6 +30,7 @@ import {
 import {
   adminFetchSeo,
   adminSubmitSitemap,
+  GSC_ACCESS_TOKEN_KEY,
   type SeoOverview,
 } from '../lib/seo';
 import { mountShadowTool, type ToolBridge } from '../utils/shadowToolLoader';
@@ -92,6 +93,13 @@ declare global {
           renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void;
           disableAutoSelect?: () => void;
         };
+        oauth2?: {
+          initTokenClient: (opts: {
+            client_id: string;
+            scope: string;
+            callback: (resp: { access_token?: string; error?: string }) => void;
+          }) => { requestAccessToken: (override?: { prompt?: string }) => void };
+        };
       };
     };
   }
@@ -151,7 +159,7 @@ export default function Admin() {
         size: 'large',
         shape: 'pill',
         text: 'signin_with',
-        width: 280,
+        width: 268,
       });
     };
 
@@ -190,7 +198,10 @@ export default function Admin() {
 
           {GOOGLE_CLIENT_ID && (
             <div className="mb-4 flex flex-col items-center gap-3">
-              <div ref={googleBtnRef} className="min-h-[40px]" />
+              <div
+                ref={googleBtnRef}
+                className="flex h-[40px] w-[268px] items-center justify-center overflow-hidden rounded-full [color-scheme:light]"
+              />
               <button
                 type="button"
                 onClick={() => setShowPasskey((v) => !v)}
@@ -317,6 +328,7 @@ function AdminDashboard({ googleUser }: { googleUser: AdminGoogleUser | null }) 
               sessionStorage.removeItem(PASSKEY_KEY);
               sessionStorage.removeItem(GOOGLE_TOKEN_KEY);
               sessionStorage.removeItem(GOOGLE_USER_KEY);
+              sessionStorage.removeItem(GSC_ACCESS_TOKEN_KEY);
               window.google?.accounts?.id?.disableAutoSelect?.();
               location.reload();
             }}
@@ -1347,23 +1359,61 @@ function AnalyticsSeoPane({
         )}
 
         {configured && data && !data.configured && (
-          <div className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-4 text-[12.5px] leading-relaxed text-amber-100/90">
-            <p className="font-semibold">Connect Google Search Console API (2-minute setup)</p>
-            <ol className="mt-2 list-decimal space-y-1 pl-4 text-white/70">
-              <li>
-                In Search Console (<code className="font-mono">sc-domain:mxsourav.dev</code>) →{' '}
-                <strong>Settings → Users and permissions</strong>, add{' '}
-                <code className="font-mono text-amber-100">
-                  gsc-cli@absolute-advice-518507-t8.iam.gserviceaccount.com
-                </code>{' '}
-                with <strong>Full</strong> permission.
-              </li>
-              <li>
-                Add env var <code className="font-mono text-amber-100">GSC_SERVICE_ACCOUNT_JSON</code> (raw JSON or
-                base64) to your backend host / Vercel environment variables.
-              </li>
-              <li>Redeploy and click <strong>Refresh</strong> above.</li>
-            </ol>
+          <div className="mt-4 flex flex-col items-start justify-between gap-4 rounded-xl border border-white/[0.1] bg-white/[0.03] p-5 sm:flex-row sm:items-center">
+            <div className="text-[12.5px] leading-relaxed text-white/75">
+              <p className="font-semibold text-white">Connect Google Search Console</p>
+              <p className="mt-1 text-white/50">
+                Authorize your verified owner account (<code className="font-mono text-white/75">mxsourav56@gmail.com</code>)
+                in one click to load live clicks, impressions, queries, pages, and sitemap controls here.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (!GOOGLE_CLIENT_ID) {
+                  notify('VITE_GOOGLE_CLIENT_ID is missing in environment variables.');
+                  return;
+                }
+                const startOAuth = () => {
+                  if (!window.google?.accounts?.oauth2) {
+                    notify('Google Sign-In library failed to load. Please retry.');
+                    return;
+                  }
+                  const client = window.google.accounts.oauth2.initTokenClient({
+                    client_id: GOOGLE_CLIENT_ID,
+                    scope: 'https://www.googleapis.com/auth/webmasters',
+                    callback: (resp) => {
+                      if (resp.access_token) {
+                        sessionStorage.setItem(GSC_ACCESS_TOKEN_KEY, resp.access_token);
+                        notify('Google Search Console connected!');
+                        void load(days);
+                      } else {
+                        notify(resp.error ? `Authorization failed: ${resp.error}` : 'Authorization cancelled');
+                      }
+                    },
+                  });
+                  client.requestAccessToken({ prompt: 'consent' });
+                };
+                if (window.google?.accounts?.oauth2) {
+                  startOAuth();
+                  return;
+                }
+                const scriptId = 'stan-google-gis';
+                let script = document.getElementById(scriptId) as HTMLScriptElement | null;
+                if (!script) {
+                  script = document.createElement('script');
+                  script.id = scriptId;
+                  script.src = 'https://accounts.google.com/gsi/client';
+                  script.async = true;
+                  script.defer = true;
+                  document.head.appendChild(script);
+                }
+                script.addEventListener('load', startOAuth, { once: true });
+              }}
+              className="shrink-0 rounded-full bg-white px-5 py-2.5 text-[12.5px] font-semibold text-black transition hover:bg-white/90"
+            >
+              Connect Search Console
+            </button>
           </div>
         )}
 
