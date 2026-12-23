@@ -29,7 +29,7 @@ export interface OrderResult {
   via: 'backend' | 'supabase-fallback';
 }
 
-const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') || '';
+export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') || '';
 const WA_NUMBER = '918509986008';
 
 export function generateOrderId(): string {

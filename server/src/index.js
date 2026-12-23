@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import crypto from 'node:crypto';
 import { supabase, ADMIN_SECRET_KEY, PORT, ALLOWED_ORIGIN } from './supabase.js';
 import { syncInbox, sendMail, mailConfigured } from './mail.js';
+import { fetchSeoOverview, submitSitemap } from './gsc.js';
 
 const app = express();
 
@@ -442,5 +443,31 @@ app.post('/api/admin/emails/send', emailSendLimiter, async (req, res) => {
   } catch (e) {
     console.error('[mail] send failed:', e.message);
     res.status(502).json({ ok: false, error: `SMTP send failed: ${e.message}` });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Google Search Console (SEO Analytics & Sitemaps)
+// ═══════════════════════════════════════════════════════════════════════════
+app.get('/api/admin/seo', adminLimiter, async (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  try {
+    const days = Number(req.query?.days) || 90;
+    const overview = await fetchSeoOverview(days);
+    res.json({ ok: true, ...overview });
+  } catch (e) {
+    console.error('[gsc] overview failed:', e.message);
+    res.status(502).json({ ok: false, error: e.message });
+  }
+});
+
+app.post('/api/admin/seo/submit-sitemap', adminLimiter, async (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  try {
+    const result = await submitSitemap(req.body?.feedpath);
+    res.json({ ok: true, ...result });
+  } catch (e) {
+    console.error('[gsc] sitemap submit failed:', e.message);
+    res.status(502).json({ ok: false, error: e.message });
   }
 });

@@ -23,6 +23,11 @@ import {
   type MailListItem,
   type MailMessage,
 } from '../lib/mail';
+import {
+  adminFetchSeo,
+  adminSubmitSitemap,
+  type SeoOverview,
+} from '../lib/seo';
 import { mountShadowTool, type ToolBridge } from '../utils/shadowToolLoader';
 
 /**
@@ -144,7 +149,7 @@ function AdminDashboard() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<AdminOrder | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [tab, setTab] = useState<'orders' | 'mailbox' | 'data'>('orders');
+  const [tab, setTab] = useState<'orders' | 'mailbox' | 'data' | 'analytics'>('orders');
   const configured = adminApiConfigured();
 
   const reload = useCallback(async () => {
@@ -202,7 +207,8 @@ function AdminDashboard() {
             ['orders', 'Orders'],
             ['mailbox', 'Mailbox'],
             ['data', 'Data'],
-          ] as Array<['orders' | 'mailbox' | 'data', string]>).map(([key, label]) => (
+            ['analytics', 'Analytics & SEO'],
+          ] as Array<['orders' | 'mailbox' | 'data' | 'analytics', string]>).map(([key, label]) => (
             <button
               key={key}
               type="button"
@@ -338,6 +344,7 @@ function AdminDashboard() {
 
         {configured && tab === 'mailbox' && <MailboxPane notify={(m) => setToast(m)} />}
         {configured && tab === 'data' && <DataPane />}
+        {tab === 'analytics' && <AnalyticsSeoPane configured={configured} notify={(m) => setToast(m)} />}
       </main>
 
       {selected && (
@@ -1057,4 +1064,296 @@ function DataPane() {
     </div>
   );
 }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Analytics & SEO — Vercel Web Analytics quick links + live GSC API data
+   ─────────────────────────────────────────────────────────────────────────── */
+
+const EXTERNAL_DASHBOARDS = [
+  {
+    label: 'Vercel Analytics · STΔN studio.',
+    sub: 'studio.mxsourav.dev — live visitors & countries',
+    href: 'https://vercel.com/dashboard',
+    tag: 'VERCEL',
+  },
+  {
+    label: 'Vercel Analytics · Portfolio',
+    sub: 'mxsourav.dev — traffic & referrers',
+    href: 'https://vercel.com/dashboard',
+    tag: 'VERCEL',
+  },
+  {
+    label: 'Google Search Console',
+    sub: 'sc-domain:mxsourav.dev — indexing & queries',
+    href: 'https://search.google.com/search-console?resource_id=sc-domain%3Amxsourav.dev',
+    tag: 'GOOGLE',
+  },
+  {
+    label: 'Bing Webmaster Tools',
+    sub: 'Bing, DuckDuckGo & ChatGPT Search index',
+    href: 'https://www.bing.com/webmasters',
+    tag: 'BING',
+  },
+];
+
+const SITEMAP_TARGETS = [
+  'https://studio.mxsourav.dev/sitemap.xml',
+  'https://mxsourav.dev/sitemap.xml',
+];
+
+function AnalyticsSeoPane({
+  configured,
+  notify,
+}: {
+  configured: boolean;
+  notify: (msg: string) => void;
+}) {
+  const [days, setDays] = useState<7 | 30 | 90>(90);
+  const [data, setData] = useState<SeoOverview | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState<string | null>(null);
+
+  const load = useCallback(async (range: number) => {
+    if (!configured) return;
+    setLoading(true);
+    setError(null);
+    try {
+      setData(await adminFetchSeo(range));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load Search Console data');
+    } finally {
+      setLoading(false);
+    }
+  }, [configured]);
+
+  useEffect(() => {
+    if (configured) void load(days);
+  }, [configured, days, load]);
+
+  const handleSubmitSitemap = async (url: string) => {
+    setSubmitting(url);
+    try {
+      await adminSubmitSitemap(url);
+      notify(`Sitemap submitted: ${url}`);
+      void load(days);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Sitemap submit failed');
+    } finally {
+      setSubmitting(null);
+    }
+  };
+
+  return (
+    <div className="mt-5 space-y-5">
+      {/* Quick-launch analytics dashboards (Vercel + GSC + Bing) */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {EXTERNAL_DASHBOARDS.map((item) => (
+          <a
+            key={item.label}
+            href={item.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${GLASS} group flex items-center justify-between gap-4 p-4 transition-[border-color,box-shadow] duration-300 hover:border-white/30`}
+          >
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="rounded border border-white/10 bg-white/[0.06] px-1.5 py-0.5 font-mono text-[9px] tracking-wider text-white/60">
+                  {item.tag}
+                </span>
+                <span className="truncate text-[13.5px] font-semibold text-white">
+                  {item.label}
+                </span>
+              </div>
+              <p className="mt-1 truncate text-[12px] text-white/45">{item.sub}</p>
+            </div>
+            <span className="shrink-0 font-mono text-[13px] text-white/40 transition-transform duration-300 group-hover:translate-x-1 group-hover:text-white">
+              →
+            </span>
+          </a>
+        ))}
+      </div>
+
+      {/* Live Google Search Console API Section */}
+      <div className={`${GLASS} p-5`}>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+          <div>
+            <h2 className="text-[15px] font-semibold text-white">Google Search Console API</h2>
+            <p className="mt-0.5 font-mono text-[11px] text-white/45">
+              {data?.siteUrl || 'sc-domain:mxsourav.dev'}
+              {data?.startDate && data?.endDate ? ` · ${data.startDate} → ${data.endDate}` : ''}
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {([7, 30, 90] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setDays(r)}
+                className={`rounded-lg px-3 py-1 font-mono text-[11px] transition ${
+                  days === r ? 'bg-white/15 text-white' : 'text-white/45 hover:text-white/80'
+                }`}
+              >
+                {r}d
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => void load(days)}
+              disabled={!configured || loading}
+              className="ml-2 rounded-lg border border-white/10 bg-white/[0.06] px-3 py-1 text-[11px] text-white/80 transition hover:bg-white/[0.12] disabled:opacity-40"
+            >
+              {loading ? 'Loading…' : 'Refresh'}
+            </button>
+          </div>
+        </div>
+
+        {!configured && (
+          <p className="mt-4 text-[13px] text-amber-100/80">
+            Configure <code className="font-mono">VITE_API_BASE</code> to load live Search Console data here.
+          </p>
+        )}
+
+        {configured && error && (
+          <div className="mt-4 rounded-xl border border-red-400/20 bg-red-500/10 p-3 text-[12.5px] text-red-200">
+            {error}
+          </div>
+        )}
+
+        {configured && data && !data.configured && (
+          <div className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-4 text-[12.5px] leading-relaxed text-amber-100/90">
+            <p className="font-semibold">Connect Google Search Console API (2-minute setup)</p>
+            <ol className="mt-2 list-decimal space-y-1 pl-4 text-white/70">
+              <li>
+                In Search Console (<code className="font-mono">sc-domain:mxsourav.dev</code>) →{' '}
+                <strong>Settings → Users and permissions</strong>, add{' '}
+                <code className="font-mono text-amber-100">
+                  gsc-cli@absolute-advice-518507-t8.iam.gserviceaccount.com
+                </code>{' '}
+                with <strong>Full</strong> permission.
+              </li>
+              <li>
+                Add env var <code className="font-mono text-amber-100">GSC_SERVICE_ACCOUNT_JSON</code> (raw JSON or
+                base64) to your backend host / Vercel environment variables.
+              </li>
+              <li>Redeploy and click <strong>Refresh</strong> above.</li>
+            </ol>
+          </div>
+        )}
+
+        {configured && data?.configured && data.totals && (
+          <div className="mt-5 space-y-6">
+            {/* KPI summary */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                ['Clicks', String(data.totals.clicks)],
+                ['Impressions', String(data.totals.impressions)],
+                ['Avg CTR', `${(data.totals.ctr * 100).toFixed(1)}%`],
+                ['Avg Position', data.totals.position.toFixed(1)],
+              ].map(([label, val]) => (
+                <div key={label} className="rounded-xl border border-white/[0.08] bg-black/40 p-3.5">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-white/40">{label}</div>
+                  <div className="mt-1 font-mono text-xl font-bold text-white tabular-nums">{val}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Queries & Pages */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="rounded-xl border border-white/[0.08] bg-black/30 p-4">
+                <h3 className="font-mono text-[11px] uppercase tracking-wider text-white/50">Top Queries</h3>
+                {data.queries.length === 0 ? (
+                  <p className="mt-3 text-[12px] text-white/40">No queries in this window yet.</p>
+                ) : (
+                  <div className="mt-3 space-y-1.5">
+                    {data.queries.map((q) => (
+                      <div key={q.key} className="flex items-center justify-between gap-3 text-[12.5px]">
+                        <span className="truncate text-white/85">{q.key}</span>
+                        <span className="shrink-0 font-mono text-[11px] text-white/50 tabular-nums">
+                          {q.clicks}c · {q.impressions}i
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-white/[0.08] bg-black/30 p-4">
+                <h3 className="font-mono text-[11px] uppercase tracking-wider text-white/50">Top Pages</h3>
+                {data.pages.length === 0 ? (
+                  <p className="mt-3 text-[12px] text-white/40">No page impressions in this window yet.</p>
+                ) : (
+                  <div className="mt-3 space-y-1.5">
+                    {data.pages.map((p) => (
+                      <div key={p.key} className="flex items-center justify-between gap-3 text-[12.5px]">
+                        <span className="truncate font-mono text-[11.5px] text-white/80">
+                          {p.key.replace(/^https?:\/\//, '')}
+                        </span>
+                        <span className="shrink-0 font-mono text-[11px] text-white/50 tabular-nums">
+                          {p.clicks}c · {p.impressions}i
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Countries & Sitemaps */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="rounded-xl border border-white/[0.08] bg-black/30 p-4">
+                <h3 className="font-mono text-[11px] uppercase tracking-wider text-white/50">Countries</h3>
+                {data.countries.length === 0 ? (
+                  <p className="mt-3 text-[12px] text-white/40">No country data yet.</p>
+                ) : (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {data.countries.map((c) => (
+                      <span
+                        key={c.key}
+                        className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] text-white/75"
+                      >
+                        {c.key.toUpperCase()} · {c.clicks}c / {c.impressions}i
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-white/[0.08] bg-black/30 p-4">
+                <h3 className="font-mono text-[11px] uppercase tracking-wider text-white/50">Sitemaps</h3>
+                <div className="mt-3 space-y-2">
+                  {SITEMAP_TARGETS.map((url) => {
+                    const status = data.sitemaps.find((s) => s.path === url);
+                    return (
+                      <div key={url} className="flex items-center justify-between gap-2 text-[11.5px]">
+                        <div className="min-w-0">
+                          <div className="truncate font-mono text-white/80">{url.replace('https://', '')}</div>
+                          {status && (
+                            <div className="font-mono text-[10px] text-white/40">
+                              {status.errors > 0 ? `${status.errors} errors` : 'OK'}
+                              {status.warnings > 0 ? ` · ${status.warnings} warnings` : ''}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleSubmitSitemap(url)}
+                          disabled={submitting === url}
+                          className="shrink-0 rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-1 font-mono text-[10px] text-white/80 transition hover:bg-white/[0.12] disabled:opacity-40"
+                        >
+                          {submitting === url ? 'Sending…' : 'Resubmit'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
        
