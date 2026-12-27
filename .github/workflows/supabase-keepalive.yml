@@ -1,0 +1,21 @@
+name: Supabase Keepalive
+
+on:
+  schedule:
+    # Runs every 3 days at 06:00 UTC (11:30 AM IST) to prevent free-tier auto-pause
+    - cron: '0 6 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping API health & Supabase keepalive
+        run: |
+          set -e
+          echo "Pinging /api/health..."
+          curl -fsS --max-time 20 "https://studio.mxsourav.dev/api/health"
+          echo ""
+          echo "Pinging /api/keepalive..."
+          curl -fsS --max-time 25 "https://studio.mxsourav.dev/api/keepalive"
+          echo ""

@@ -66,6 +66,19 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+// ─── keepalive (prevents Supabase free-tier auto-pause) ──────────────────────
+app.get('/api/keepalive', async (_req, res) => {
+  try {
+    const { error } = await supabase.from('orders').select('id', { head: true, count: 'exact' }).limit(1);
+    if (error) {
+      return res.status(503).json({ ok: false, error: error.message, timestamp: new Date().toISOString() });
+    }
+    res.json({ ok: true, db: 'active', timestamp: new Date().toISOString() });
+  } catch (e) {
+    res.status(503).json({ ok: false, error: e instanceof Error ? e.message : 'db unreachable' });
+  }
+});
+
 // ─── order id: STAN-YYMMDD-XXXX ──────────────────────────────────────────────
 function generateOrderId() {
   const now = new Date();
