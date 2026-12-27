@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import RepoHero from '../components/RepoHero';
-import StudioShowcase from '../components/StudioShowcase';
+import DirectStudio from '../components/DirectStudio';
+// Preserved (commented out to keep home focused on direct 1-to-1 fabrication leads)
+// import StudioShowcase from '../components/StudioShowcase';
 import Wordmark from '../components/Wordmark';
 import Footer from '../components/Footer';
-import WhyChooseStudio from '../components/WhyChooseStudio';
-import SpoolCalibrator from '../components/SpoolCalibrator';
+// import WhyChooseStudio from '../components/WhyChooseStudio';
+// import SpoolCalibrator from '../components/SpoolCalibrator';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { WHATSAPP_NUMBER } from '../config';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -103,24 +106,37 @@ export default function Home() {
           </Link>
           <button
             type="button"
-            onClick={(e) => warpToStudio(e.currentTarget)}
+            onClick={(e) => warpTo('/tools/print-estimator', e.currentTarget)}
+            className="hidden sm:inline-block text-zinc-400 hover:text-white transition-colors px-2 py-1"
+          >
+            Estimator
+          </button>
+          <a
+            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hi Sourav! I found STΔN studio and want to discuss a custom 3D print / build.')}`}
+            target="_blank"
+            rel="noopener noreferrer"
             className="segment-pill px-3 sm:px-4 py-1.5"
           >
-            <span className="hidden sm:inline">Shadow Lamp Studio</span>
-            <span className="sm:hidden">Studio</span>
-          </button>
+            WhatsApp
+          </a>
         </nav>
       </header>
 
       {/* Verbatim repo landing hero — spool stage, dust evaporation, roll physics */}
       <RepoHero />
 
-      {/* Showcase — bento portfolio, spotlight; tools warp into their workspace routes */}
+      {/* Direct 1-to-1 capability portfolio + 3-step WhatsApp commissioning flow */}
       <div id="inside-the-studio">
+        <DirectStudio onNavigate={(dest, el) => warpTo(dest, el)} />
+      </div>
+
+      {/*
+        Preserved previous showcase & sections (commented out, NOT deleted —
+        all tool routes /studio and /tools/* remain active and reachable directly).
+      <div id="legacy-inside-the-studio">
         <StudioShowcase onLaunchStudio={warpToStudio} onOpenTool={(id, el) => warpTo(`/tools/${id}`, el)} />
       </div>
 
-      {/* Why Choose STΔN studio? — Refined subtle glass stage with reduced background blur */}
       <section
         id="why-choose-section"
         className="frosted-glass-stage relative z-30 bg-[#070708]/65 sm:bg-[#070708]/70 backdrop-blur-[8px] sm:backdrop-blur-[10px] backdrop-saturate-[120%]"
@@ -129,6 +145,7 @@ export default function Home() {
           <WhyChooseStudio />
         </div>
       </section>
+      */}
 
       {/* Industrial studio-grade footer with interactive VisionOS legal reader */}
       <Footer onOpenStudio={() => warpToStudio(null)} onOpenToolModal={(id) => warpTo('/tools/' + id, null)} />
@@ -147,8 +164,8 @@ export default function Home() {
           }}
         />
       )}
-      {/* Interactive 3D Spool Position & Angle Calibrator Tool */}
-      <SpoolCalibrator />
+      {/* Preserved internal 3D Spool Position & Angle Calibrator Tool */}
+      {/* <SpoolCalibrator /> */}
     </div>
   );
 }
