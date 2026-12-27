@@ -86,12 +86,39 @@ export default function RepoHero() {
           className="hero-scroll-cue"
           onClick={() => {
             const target = document.getElementById('inside-the-studio');
-            if (target) {
-              const y = target.getBoundingClientRect().top + window.scrollY - 76;
-              window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
-            } else {
-              window.animateRollTo?.(1.0, 2000);
+            if (!target) {
+              window.animateRollTo?.(1.0, 2200);
+              return;
             }
+            const startY = window.scrollY;
+            const endY = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 76);
+            const distance = endY - startY;
+            const duration = 2200; // cinematic slow -> cruise -> slow glide
+            const startTime = performance.now();
+            let cancelled = false;
+            const cancel = () => {
+              cancelled = true;
+              window.removeEventListener('wheel', cancel);
+              window.removeEventListener('touchstart', cancel);
+            };
+            window.addEventListener('wheel', cancel, { passive: true, once: true });
+            window.addEventListener('touchstart', cancel, { passive: true, once: true });
+
+            // Quintic ease-in-out: ultra-gentle start, smooth glide, soft slow settle
+            const easeInOutQuint = (t: number) =>
+              t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+
+            const tick = (now: number) => {
+              if (cancelled) return;
+              const p = Math.min(1, (now - startTime) / duration);
+              window.scrollTo(0, startY + distance * easeInOutQuint(p));
+              if (p < 1) {
+                requestAnimationFrame(tick);
+              } else {
+                cancel();
+              }
+            };
+            requestAnimationFrame(tick);
           }}
           title="Explore studio"
           aria-label="Scroll down"
