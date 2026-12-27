@@ -1,0 +1,544 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { IconArrowRight, IconWhatsApp, IconXmark } from './icons';
+import { WHATSAPP_NUMBER } from '../config';
+
+export interface HardwareBuild {
+  id: string;
+  code: string;
+  name: string;
+  brief: string;
+  image: string;
+  specs: string[];
+  overview: string;
+  highlights: string[];
+  included: string[];
+  repoUrl: string;
+  orderText: string;
+  quoteText: string;
+}
+
+/**
+ * Exact 5 hardware builds requested by the studio owner — ordered so
+ * Cyberdeck V3 opens centered on the curved arc (balanced 2 left · 1 center · 2 right).
+ */
+export const HARDWARE_BUILDS: HardwareBuild[] = [
+  {
+    id: 'bluebox-firmware',
+    code: 'MK-01',
+    name: 'BlueBox ESP32-S3',
+    brief: 'ESP32-S3 N16R8 pocket dev kit with 3.5" touch display, dual NRF24 & CC1101 modules.',
+    image: '/hardware/bluebox-firmware.webp',
+    specs: ['ESP32-S3 N16R8', '3.5" Touch', 'NRF24', 'CC1101'],
+    overview:
+      'A compact multi-firmware development board setup built around the ESP32-S3 N16R8 with a capacitive 3.5-inch touch display, dual 2.4GHz NRF24 slots, and Sub-GHz CC1101 expansion. Designed for makers, students, and wireless lab learners who want clean hardware without wrestling raw jumper wiring.',
+    highlights: [
+      'Supports open-source community firmwares and custom Arduino / ESP-IDF builds',
+      'Clean 3.5" TFT touch interface with USB-C power & flashing',
+      'Dual-radio expansion architecture for authorized RF & IoT prototyping',
+      'Optional custom-fit 3D printed enclosure with tactile switch cutouts',
+    ],
+    included: [
+      'Pre-soldered & bench-tested hardware build',
+      'Basic diagnostic / hardware self-test firmware flashed',
+      'Custom 3D printed enclosure (PLA+ / PETG)',
+      '1-to-1 WhatsApp setup & flashing guidance',
+    ],
+    repoUrl: 'https://github.com/mxsourav/firmware',
+    orderText: 'Hi Sourav! I want to order a BlueBox ESP32-S3 dev kit. Please share current price & timeline.',
+    quoteText: 'Hi Sourav! I want a custom quote for BlueBox ESP32-S3 with enclosure / custom tweaks.',
+  },
+  {
+    id: 'bruceforce',
+    code: 'MK-02',
+    name: 'Bruce Force',
+    brief: 'Multi-firmware handheld prototyping deck built for wireless diagnostics & display workflows.',
+    image: '/hardware/bruceforce.webp',
+    specs: ['Multi-Firmware', 'TFT Display', 'Custom Shell'],
+    overview:
+      'An all-in-one handheld prototyping build tailored for open-source wireless learning and multi-firmware experimentation. Assembled cleanly by hand so you skip burnt boards, fragile perfboard wiring, and pinout guesswork.',
+    highlights: [
+      'Open multi-firmware layout — flash your own lab tools via USB-C',
+      'Integrated display & button matrix in a pocketable footprint',
+      'Built for authorized network diagnostics, RF study & custom scripts',
+      'Direct software & firmware troubleshooting support after delivery',
+    ],
+    included: [
+      'Hand-soldered & QC-checked handheld unit',
+      'Clean stock hardware-test firmware only',
+      'Protective 3D printed case (matte black or white)',
+      'Direct WhatsApp setup & documentation support',
+    ],
+    repoUrl: 'https://github.com/mxsourav/BruceForce',
+    orderText: 'Hi Sourav! I want to order a Bruce Force handheld build. Please share pricing and availability.',
+    quoteText: 'Hi Sourav! Can I get a quote for a custom Bruce Force build?',
+  },
+  {
+    id: 'cyberdeck-v3',
+    code: 'MK-03',
+    name: 'Cyberdeck V3',
+    brief: 'Dual-antenna portable terminal with telemetry HUD, tactile keys & rugged 3D shell.',
+    image: '/hardware/cyberdeck-v3.webp',
+    specs: ['Dual Antenna', 'Telemetry HUD', 'Mech Keys'],
+    overview:
+      'Our flagship portable hardware terminal combining dual external antennas, a live telemetry HUD, compact status display, and tactile mechanical buttons inside a ruggedized custom 3D printed body. Built for makers who want a serious pocketable lab deck.',
+    highlights: [
+      'Dual external SMA antenna ports for clean wireless signal work',
+      'Main display + secondary status screen for telemetry & lab logs',
+      'Crisp mechanical navigation switches with snug caliper-fit housing',
+      'USB-C rechargeable prototyping architecture with open flashing access',
+    ],
+    included: [
+      'Fully assembled & tested Cyberdeck V3 terminal',
+      'Stock diagnostic / telemetry demo firmware',
+      'Rugged custom 3D printed chassis & button caps',
+      '1-to-1 WhatsApp firmware flashing & setup support',
+    ],
+    repoUrl: 'https://github.com/mxsourav/cyberdeck-v3',
+    orderText: 'Hi Sourav! I want to order Cyberdeck V3. Please share exact pricing & delivery timeline.',
+    quoteText: 'Hi Sourav! I want a custom quote for Cyberdeck V3 (custom color / modules).',
+  },
+  {
+    id: 'raone',
+    code: 'MK-04',
+    name: 'RAONE RF Analyzer',
+    brief: 'Compact dual-band 2.4 / 5GHz wireless diagnostic board with OLED UI & external antenna.',
+    image: '/hardware/raone.webp',
+    specs: ['BW16 RTL8720DN', '2.4 / 5GHz', 'OLED UI'],
+    overview:
+      'A pocket-sized dual-band 2.4GHz and 5GHz wireless network diagnostic unit built on the BW16 (RTL8720DN) platform with an external antenna and crisp OLED menu interface. Ideal for authorized wireless auditing, signal mapping, and IoT study.',
+    highlights: [
+      'Dual-band 2.4GHz & 5GHz chipset (RTL8720DN) with external SMA antenna',
+      'Standalone OLED display with compact button navigation',
+      'Clean open-source repository for custom firmware development',
+      'Ultra-lightweight footprint with optional snap-fit 3D printed housing',
+    ],
+    included: [
+      'Assembled & verified BW16 hardware unit',
+      'External antenna & basic diagnostic test firmware',
+      'Optional custom 3D printed pocket enclosure',
+      'WhatsApp setup & documentation support',
+    ],
+    repoUrl: 'https://github.com/mxsourav/RAONE-5G-Deauther',
+    orderText: 'Hi Sourav! I want to order the RAONE Dual-Band RF Analyzer. Please share pricing & timeline.',
+    quoteText: 'Hi Sourav! Can I get a quote for RAONE RF Analyzer with a custom 3D enclosure?',
+  },
+  {
+    id: 'tetrax',
+    code: 'MK-05',
+    name: 'TetraX RF Platform',
+    brief: 'Compact ESP32 multi-radio board for 802.11, BLE & 2.4GHz ISM lab coordination.',
+    image: '/hardware/tetrax.webp',
+    specs: ['ESP32', 'BLE / 2.4GHz', 'UART'],
+    overview:
+      'A hardware-accelerated development board designed for exploring 802.11, Bluetooth Low Energy (BLE), and 2.4GHz ISM band experiments using coordinated UART messaging. Compact, modular, and built cleanly for repeatable bench work.',
+    highlights: [
+      'Modular ESP32 architecture with onboard status OLED',
+      'Master / Slave UART coordination for multi-radio projects',
+      'Great base for college lab demos, BLE tooling & RF learning',
+      'Direct custom firmware tweaks and 3D case options available',
+    ],
+    included: [
+      'Assembled & bench-verified TetraX module',
+      'Basic hardware-test firmware preloaded',
+      'Custom 3D case option available on request',
+      'Direct WhatsApp technical setup support',
+    ],
+    repoUrl: 'https://github.com/mxsourav/TetraX',
+    orderText: 'Hi Sourav! I want to order the TetraX RF Platform. Please share current price & lead time.',
+    quoteText: 'Hi Sourav! I want a custom quote for TetraX RF Platform.',
+  },
+];
+
+function waHref(text: string) {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+}
+
+/** Shortest circular signed offset in [-2, 2] for a 5-item infinite arc. */
+function circularOffset(index: number, active: number, count: number): number {
+  let diff = index - active;
+  if (diff > count / 2) diff -= count;
+  if (diff < -count / 2) diff += count;
+  return diff;
+}
+
+export default function HardwareCarousel() {
+  const count = HARDWARE_BUILDS.length;
+  // Open with Cyberdeck V3 (index 2) centered in the balanced 5-card arc.
+  const [active, setActive] = useState(2);
+  const [detail, setDetail] = useState<HardwareBuild | null>(null);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false,
+  );
+  const dragStartX = useRef<number | null>(null);
+  const didDrag = useRef(false);
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 640);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const step = useCallback(
+    (dir: number) => {
+      setActive((prev) => (prev + dir + count) % count);
+    },
+    [count],
+  );
+
+  // Keyboard navigation when carousel is visible or modal is open
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (detail) {
+        if (e.key === 'Escape') setDetail(null);
+        return;
+      }
+      if (e.key === 'ArrowLeft') step(-1);
+      if (e.key === 'ArrowRight') step(1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [detail, step]);
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    dragStartX.current = e.clientX;
+    didDrag.current = false;
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStartX.current === null) return;
+    if (Math.abs(e.clientX - dragStartX.current) > 10) {
+      didDrag.current = true;
+    }
+  };
+  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStartX.current === null) return;
+    const dx = e.clientX - dragStartX.current;
+    dragStartX.current = null;
+    if (Math.abs(dx) > 48) {
+      step(dx < 0 ? 1 : -1);
+    }
+  };
+
+  const current = HARDWARE_BUILDS[active];
+
+  return (
+    <div id="hardware-decks" className="space-y-6">
+      {/* Header row — understated editorial, zero neon pills */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/40">
+            01 · Hardware Archive · Swipe to Inspect
+          </p>
+          <h3 className="mt-1.5 text-[22px] font-bold tracking-[-0.025em] text-white sm:text-[26px]">
+            Pocket Dev Decks &amp; Custom Builds
+          </h3>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => step(-1)}
+            aria-label="Previous hardware build"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-white/80 backdrop-blur-md transition hover:border-white/30 hover:bg-white/[0.12] hover:text-white"
+          >
+            <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => step(1)}
+            aria-label="Next hardware build"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-white/80 backdrop-blur-md transition hover:border-white/30 hover:bg-white/[0.12] hover:text-white"
+          >
+            <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      {/* 3D Curved Coverflow Stage (Iron Man Mark-Suit Arc) */}
+      <div
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        className="relative mx-auto flex h-[250px] w-full select-none items-center justify-center overflow-hidden sm:h-[310px] md:h-[340px]"
+        style={{ perspective: '1300px', touchAction: 'pan-y' }}
+      >
+        {/* Subtle ambient floor arc glow under center deck */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute bottom-4 left-1/2 h-24 w-[62%] -translate-x-1/2 rounded-full bg-white/[0.06] blur-[48px]"
+        />
+
+        {HARDWARE_BUILDS.map((build, idx) => {
+          const offset = circularOffset(idx, active, count);
+          const abs = Math.abs(offset);
+          const isCenter = offset === 0;
+
+          // Curved arc positions mirroring Tony Stark's suit selector
+          const xStep = isMobile ? 145 : 235;
+          const xOuter = isMobile ? 250 : 415;
+          const translateX = abs === 0 ? 0 : abs === 1 ? offset * xStep : offset > 0 ? xOuter : -xOuter;
+          const translateY = abs === 0 ? -6 : abs === 1 ? 14 : 34;
+          const translateZ = abs === 0 ? 0 : abs === 1 ? -115 : -240;
+          const rotateY = abs === 0 ? 0 : abs === 1 ? -offset * 26 : -offset * 21;
+          const scale = abs === 0 ? 1 : abs === 1 ? (isMobile ? 0.72 : 0.78) : 0.56;
+          const opacity = abs === 0 ? 1 : abs === 1 ? (isMobile ? 0.55 : 0.74) : isMobile ? 0.18 : 0.4;
+          const zIndex = 30 - abs * 10;
+
+          return (
+            <button
+              key={build.id}
+              type="button"
+              onClick={() => {
+                if (didDrag.current) return;
+                if (isCenter) {
+                  setDetail(build);
+                } else {
+                  setActive(idx);
+                }
+              }}
+              aria-label={isCenter ? `Inspect ${build.name}` : `Focus ${build.name}`}
+              style={{
+                transform: `translate3d(${translateX}px, ${translateY}px, ${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
+                opacity,
+                zIndex,
+                transition: 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1), opacity 460ms ease, box-shadow 460ms ease, border-color 460ms ease',
+              }}
+              className={`absolute aspect-video w-[74%] max-w-[440px] cursor-pointer overflow-hidden rounded-2xl border bg-black text-left focus:outline-none sm:w-[52%] md:w-[440px] ${
+                isCenter
+                  ? 'border-white/30 border-t-white/55 shadow-[0_28px_70px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.35)]'
+                  : 'border-white/12 shadow-[0_18px_40px_rgba(0,0,0,0.7)] hover:border-white/25'
+              }`}
+            >
+              <img
+                src={build.image}
+                alt={build.name}
+                draggable={false}
+                className="h-full w-full object-cover"
+              />
+              {/* Subtle glass sheen & build code stamp */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-white/[0.06]"
+              />
+              <span className="absolute left-3 top-3 rounded-md border border-white/15 bg-black/55 px-2 py-0.5 font-mono text-[9.5px] tracking-widest text-white/80 backdrop-blur-md">
+                {build.code}
+              </span>
+              {isCenter && (
+                <span className="absolute bottom-3 right-3 rounded-full border border-white/20 bg-black/60 px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-wider text-white/90 backdrop-blur-md">
+                  Click to inspect
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Centered Brief Under Active Deck (Matches sketch wavy lines) */}
+      <div className="mx-auto max-w-xl text-center">
+        <div
+          key={current.id}
+          style={{ animation: 'modalCardIn 340ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+          className="space-y-2.5"
+        >
+          <div className="flex items-center justify-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">
+            <span>{current.code}</span>
+            <span>·</span>
+            <span>{active + 1} / {count}</span>
+          </div>
+          <h4 className="text-[20px] font-bold tracking-[-0.02em] text-white sm:text-[22px]">
+            {current.name}
+          </h4>
+          <p className="text-[13px] leading-relaxed text-white/60 sm:text-[13.5px]">
+            {current.brief}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+            {current.specs.map((s) => (
+              <span
+                key={s}
+                className="rounded-md border border-white/10 bg-white/[0.05] px-2 py-0.5 font-mono text-[9.5px] text-white/65"
+              >
+                {s}
+              </span>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-3">
+            <button
+              type="button"
+              onClick={() => setDetail(current)}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-[12.5px] font-semibold text-black transition hover:bg-white/90"
+            >
+              View Full Specs
+              <IconArrowRight size={13} />
+            </button>
+            <a
+              href={waHref(current.orderText)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-5 py-2 text-[12.5px] font-medium text-white/90 backdrop-blur-md transition hover:bg-white/[0.14]"
+            >
+              <IconWhatsApp size={14} />
+              Order / Quote
+            </a>
+          </div>
+        </div>
+
+        {/* Selector dots */}
+        <div className="mt-5 flex items-center justify-center gap-1.5">
+          {HARDWARE_BUILDS.map((b, idx) => (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => setActive(idx)}
+              aria-label={`Select ${b.name}`}
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                idx === active ? 'w-6 bg-white' : 'w-1.5 bg-white/25 hover:bg-white/45'
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Smooth Expanded Hardware Detail Modal */}
+      {detail &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={detail.name}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setDetail(null);
+            }}
+            style={{ animation: 'modalBackdropIn 220ms ease' }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 backdrop-blur-xl sm:p-6"
+          >
+            <div
+              style={{ animation: 'modalCardIn 320ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+              className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/15 border-t-white/35 bg-[#0e0e12]/90 shadow-[0_32px_90px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-2xl"
+            >
+              {/* Close */}
+              <button
+                type="button"
+                onClick={() => setDetail(null)}
+                aria-label="Close detail view"
+                className="absolute right-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white/75 backdrop-blur-md transition hover:border-white/30 hover:text-white"
+              >
+                <IconXmark size={14} />
+              </button>
+
+              {/* Scrollable content */}
+              <div className="no-scrollbar flex-1 overflow-y-auto">
+                <div className="relative aspect-video w-full border-b border-white/[0.08] bg-black">
+                  <img
+                    src={detail.image}
+                    alt={detail.name}
+                    className="h-full w-full object-cover"
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0e0e12] via-transparent to-transparent"
+                  />
+                  <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/55">
+                        {detail.code} · Open-Source Dev Hardware
+                      </span>
+                      <h3 className="mt-0.5 text-[22px] font-bold tracking-[-0.02em] text-white sm:text-[26px]">
+                        {detail.name}
+                      </h3>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-5 p-5 sm:p-6">
+                  <div className="flex flex-wrap gap-1.5">
+                    {detail.specs.map((s) => (
+                      <span
+                        key={s}
+                        className="rounded-md border border-white/12 bg-white/[0.06] px-2.5 py-1 font-mono text-[10px] text-white/75"
+                      >
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+
+                  <p className="text-[13.5px] leading-relaxed text-white/70">{detail.overview}</p>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+                      <h4 className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+                        Key Capabilities
+                      </h4>
+                      <ul className="mt-2.5 space-y-2 text-[12.5px] leading-snug text-white/75">
+                        {detail.highlights.map((h) => (
+                          <li key={h} className="flex items-start gap-2">
+                            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-white/50" />
+                            <span>{h}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+                      <h4 className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+                        What&apos;s Included
+                      </h4>
+                      <ul className="mt-2.5 space-y-2 text-[12.5px] leading-snug text-white/75">
+                        {detail.included.map((inc) => (
+                          <li key={inc} className="flex items-start gap-2">
+                            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-white/50" />
+                            <span>{inc}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  <p className="rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 py-3 text-[11.5px] leading-relaxed text-white/50">
+                    <strong className="font-semibold text-white/75">Responsible Use Notice:</strong>{' '}
+                    Multi-purpose open-source prototyping hardware shipped with basic diagnostic test
+                    firmware only. Strictly intended for educational learning, custom IoT builds,
+                    and authorized testing on hardware and networks you own or have permission to test.
+                  </p>
+                </div>
+              </div>
+
+              {/* Sticky Order / Quote action bar */}
+              <div className="flex flex-wrap items-center gap-2.5 border-t border-white/[0.1] bg-black/50 px-5 py-4 backdrop-blur-xl sm:px-6">
+                <a
+                  href={waHref(detail.orderText)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-semibold text-black transition hover:bg-white/90"
+                >
+                  <IconWhatsApp size={15} />
+                  Order Now
+                </a>
+                <a
+                  href={waHref(detail.quoteText)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.08] px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-white/[0.15]"
+                >
+                  Quote Now
+                </a>
+                <a
+                  href={detail.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-4 py-2.5 font-mono text-[11px] text-white/70 transition hover:bg-white/[0.1] hover:text-white"
+                >
+                  Repo
+                  <IconArrowRight size={11} />
+                </a>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}

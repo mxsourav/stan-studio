@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { IconArrowRight, IconBoxSealedFill, IconRulerFill, IconSparkle, IconWhatsApp } from './icons';
 import { WHATSAPP_NUMBER } from '../config';
+import HardwareCarousel from './HardwareCarousel';
 
 function ChipIcon() {
   return (
@@ -28,24 +29,24 @@ interface ServiceLane {
 const SERVICE_LANES: ServiceLane[] = [
   {
     id: 'oled-gadgets',
-    tag: 'SPECIALTY',
+    tag: 'CUSTOM BUILD',
     title: 'ESP32 & OLED Desk Gadgets',
     tagline: 'Working mini electronics, built & soldered',
     body: 'Custom desk pets (Dasai Mochi style), I2C OLED keychains, sensor boxes, and working microcontroller gadgets housed in clean 3D printed shells.',
     specs: ['ESP32 / Arduino', 'soldering', 'custom firmware'],
     icon: <ChipIcon />,
-    waText: 'Hi! I saw STΔN studio and want to ask about a custom ESP32 / OLED desk gadget.',
+    waText: 'Hi Sourav! I saw STΔN studio and want to ask about a custom ESP32 / OLED desk gadget.',
     actionLabel: 'Ask on WhatsApp',
   },
   {
     id: 'custom-parts',
-    tag: 'COLLEGE & MAKERS',
+    tag: 'PARTS & CASES',
     title: 'Custom Parts & Enclosures',
     tagline: 'Brackets, mounts & project housings',
     body: 'Accurate enclosures for college projects, robotics mounts, sensor holders, replacement clips, and functional PLA/PETG prototypes measured with digital calipers.',
     specs: ['zero MOQ', 'caliper fit', 'fast Kolkata'],
     icon: <IconBoxSealedFill size={17} className="text-white" />,
-    waText: 'Hi! I need a custom 3D printed part / project enclosure. Can we discuss cost and timeline?',
+    waText: 'Hi Sourav! I need a custom 3D printed part / project enclosure. Can we discuss cost and timeline?',
     actionLabel: 'Quote my part',
   },
   {
@@ -56,7 +57,7 @@ const SERVICE_LANES: ServiceLane[] = [
     body: 'Custom optical shadow lamps, nameplates, QR/NFC standees for local shops, and personalized gifts fabricated cleanly to order.',
     specs: ['custom photo', 'QR stands', 'desk decor'],
     icon: <IconSparkle size={18} className="text-white" />,
-    waText: 'Hi! I want to ask about a custom shadow lamp / personalized gift.',
+    waText: 'Hi Sourav! I want to ask about a custom shadow lamp / personalized gift.',
     actionLabel: 'Open Lamp Studio',
     onRoute: '/studio',
   },
@@ -68,7 +69,7 @@ const SERVICE_LANES: ServiceLane[] = [
     body: 'Already have an STL or 3MF file? Check rough material weight, print time, and cost in the estimator, then confirm directly on WhatsApp.',
     specs: ['STL / 3MF', 'rough ₹ quote', '1-to-1 maker'],
     icon: <IconRulerFill size={17} className="text-white" />,
-    waText: 'Hi! I have an STL file I want 3D printed. Can you quote me?',
+    waText: 'Hi Sourav! I have an STL file I want 3D printed. Can you quote me?',
     actionLabel: 'Open Estimator',
     onRoute: '/tools/print-estimator',
   },
@@ -91,140 +92,6 @@ const HOW_IT_WORKS = [
     desc: 'Prepaid advance locks the print slot. Pick up in Maniktala, Kolkata or ship across India.',
   },
 ];
-
-interface HardwareBuild {
-  id: string;
-  name: string;
-  image: string;
-  summary: string;
-  specs: string[];
-  repoUrl: string;
-  waText: string;
-}
-
-const HARDWARE_BUILDS: HardwareBuild[] = [
-  {
-    id: 'raone',
-    name: 'RAONE Dual-Band RF Analyzer',
-    image: '/hardware/raone.webp',
-    summary: 'Compact dual-band 2.4/5GHz wireless diagnostic handheld built on BW16 RTL8720DN with untethered OLED interface.',
-    specs: ['BW16 RTL8720DN', '2.4 / 5GHz', 'OLED UI'],
-    repoUrl: 'https://github.com/mxsourav/RAONE-5G-Deauther',
-    waText: 'Hi Sourav! I saw RAONE Dual-Band RF Analyzer on STΔN studio and want to ask about a custom assembled build / enclosure quote.',
-  },
-  {
-    id: 'tetrax',
-    name: 'TetraX RF Platform',
-    image: '/hardware/tetrax.webp',
-    summary: 'Multi-radio analysis platform for 802.11, BLE, and 2.4GHz ISM lab bands with Master/Slave UART coordination.',
-    specs: ['ESP32', 'BLE / 2.4GHz', 'Dual-Core'],
-    repoUrl: 'https://github.com/mxsourav/TetraX',
-    waText: 'Hi Sourav! I want to ask about a custom TetraX RF Platform build & setup support.',
-  },
-  {
-    id: 'bluebox-v3',
-    name: 'Blue-Box V3',
-    image: '/hardware/bluebox-v3.webp',
-    summary: 'Portable wireless research handheld with spectrum view, SD logging, and custom 3D-printed snap enclosure.',
-    specs: ['ESP32-S3', 'Spectrum View', 'SD Logging'],
-    repoUrl: 'https://github.com/mxsourav/Blue-Box',
-    waText: 'Hi Sourav! I want to inquire about a custom Blue-Box V3 dev deck build and pricing.',
-  },
-  {
-    id: 'bruceforce',
-    name: 'Bruce Force Handheld',
-    image: '/hardware/bruceforce.webp',
-    summary: 'Multi-firmware pocket prototyping board supporting open-source wireless research, NFC, and display workflows.',
-    specs: ['Multi-Firmware', 'TFT Display', 'Prototyping'],
-    repoUrl: 'https://github.com/mxsourav/BruceForce',
-    waText: 'Hi Sourav! I want to ask about a custom Bruce Force pocket dev build with enclosure & support.',
-  },
-  {
-    id: 'cyberdeck-v3',
-    name: 'Cyberdeck V3',
-    image: '/hardware/cyberdeck-v3.webp',
-    summary: 'Ruggedized portable hardware terminal featuring telemetry HUD, dual external antennas, and tactile mechanical keys.',
-    specs: ['Dual Antenna', 'Telemetry HUD', 'Mech Keys'],
-    repoUrl: 'https://github.com/mxsourav/cyberdeck-v3',
-    waText: 'Hi Sourav! I saw Cyberdeck V3 on STΔN studio and want to ask about custom hardware / enclosure pricing.',
-  },
-  {
-    id: 'bluebox-firmware',
-    name: 'BlueBox ESP32-S3 Firmware Kit',
-    image: '/hardware/bluebox-firmware.webp',
-    summary: 'Custom ESP32-S3 N16R8 board setup driving 3.5" TFT touch, dual NRF24, and CC1101 transceivers for lab learning.',
-    specs: ['ESP32-S3 N16R8', '3.5" Touch', 'NRF24 / CC1101'],
-    repoUrl: 'https://github.com/mxsourav/firmware',
-    waText: 'Hi Sourav! I want to ask about the ESP32-S3 N16R8 3.5" Touch dev kit & firmware setup support.',
-  },
-];
-
-function HardwareCard({ build }: { build: HardwareBuild }) {
-  const ref = useSpotlight<HTMLElement>();
-  return (
-    <article
-      ref={ref}
-      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.12] border-t-white/[0.28] bg-[#0d0d10]/85 backdrop-blur-2xl transition-[border-color,box-shadow] duration-300 hover:border-white/25 hover:shadow-[0_20px_50px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.3)]"
-    >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        style={{
-          background:
-            'radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.07), transparent 65%)',
-        }}
-      />
-
-      <div className="relative aspect-video w-full overflow-hidden border-b border-white/[0.08] bg-black">
-        <img
-          src={build.image}
-          alt={build.name}
-          loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-        />
-      </div>
-
-      <div className="relative z-20 flex flex-1 flex-col p-4">
-        <h4 className="text-[14.5px] font-semibold tracking-[-0.015em] text-white">
-          {build.name}
-        </h4>
-        <p className="mt-1.5 text-[12px] leading-relaxed text-white/50">{build.summary}</p>
-
-        <div className="mt-3 flex flex-wrap gap-1">
-          {build.specs.map((s) => (
-            <span
-              key={s}
-              className="rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] leading-none text-white/55"
-            >
-              {s}
-            </span>
-          ))}
-        </div>
-
-        <div className="mt-auto flex items-center gap-2 pt-4">
-          <a
-            href={waLink(build.waText)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11.5px] font-semibold text-black transition hover:bg-white/90"
-          >
-            <IconWhatsApp size={12} />
-            Request Build
-          </a>
-          <a
-            href={build.repoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 font-mono text-[10.5px] text-white/80 transition hover:bg-white/[0.12] hover:text-white"
-          >
-            Repo
-            <IconArrowRight size={11} />
-          </a>
-        </div>
-      </div>
-    </article>
-  );
-}
 
 function useSpotlight<T extends HTMLElement>() {
   return useCallback((el: T | null) => {
@@ -265,7 +132,7 @@ function ServiceCard({
       ref={ref}
       id={lane.id}
       onClick={(e) => handleClick(e.currentTarget)}
-      className="group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/[0.12] border-t-white/[0.3] bg-[#0d0d10]/80 backdrop-blur-2xl transition-[border-color,box-shadow] duration-300 hover:border-white/25 hover:shadow-[0_20px_50px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.35)]"
+      className="group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/[0.12] border-t-white/[0.28] bg-[#0d0d10]/55 backdrop-blur-xl transition-[border-color,box-shadow] duration-300 hover:border-white/25 hover:shadow-[0_20px_50px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.32)]"
     >
       <div
         aria-hidden
@@ -281,7 +148,7 @@ function ServiceCard({
           <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.1] border-t-white/[0.25] bg-white/[0.06]">
             {lane.icon}
           </div>
-          <span className="rounded-full border border-white/[0.12] bg-white/[0.06] px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-white/75">
+          <span className="rounded-full border border-white/[0.1] bg-white/[0.05] px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-white/60">
             {lane.tag}
           </span>
         </div>
@@ -322,47 +189,36 @@ export default function DirectStudio({
   onNavigate: (dest: string, el: HTMLElement | null) => void;
 }) {
   return (
-    <section className="relative z-40 bg-[#070708] px-4 sm:px-6 pb-14 sm:pb-20 pt-14 sm:pt-16">
-      {/* Seamless scrim veil from the 3D filament spool hero into the studio section */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-44 sm:-top-72 inset-x-0 h-44 sm:h-72"
-        style={{
-          background:
-            'linear-gradient(to bottom, rgba(7,7,8,0) 0%, rgba(7,7,8,0.18) 35%, rgba(7,7,8,0.68) 68%, #070708 100%)',
-        }}
-      />
-
-      <div className="relative mx-auto max-w-5xl space-y-10 sm:space-y-12">
-        {/* Direct headline */}
+    <section className="frosted-studio-stage relative z-40 px-4 pb-16 pt-12 sm:px-6 sm:pb-24 sm:pt-16">
+      <div className="relative mx-auto max-w-6xl space-y-14 sm:space-y-20">
+        {/* Clean editorial intro — no neon AI pill */}
         <div className="max-w-2xl">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/[0.08] px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-emerald-200/90">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.85)]" />
-            Direct Maker · Zero MOQ · Kolkata
-          </div>
-          <h2 className="text-[24px] font-bold tracking-[-0.025em] text-white sm:text-[32px]">
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.22em] text-white/45">
+            Kolkata · Direct Fabrication &amp; Hardware
+          </p>
+          <h2 className="mt-2 text-[26px] font-bold tracking-[-0.03em] text-white sm:text-[36px] sm:leading-[1.12]">
             Need something 3D printed or built? Talk directly to me.
           </h2>
-          <p className="mt-2.5 text-[13.5px] leading-relaxed text-white/55 sm:text-[14.5px]">
-            No complicated checkout cart. From ESP32/OLED desk gadgets and college project enclosures
-            to custom shadow lamps and local QR stands — send your idea or STL on WhatsApp and get a
-            straightforward ₹ quote.
+          <p className="mt-3 text-[13.5px] leading-relaxed text-white/55 sm:text-[15px]">
+            No complicated checkout cart. From open-source pocket dev decks and ESP32/OLED desk
+            gadgets to custom enclosures, shadow lamps, and local QR stands — message me directly
+            on WhatsApp for an honest quote.
           </p>
 
-          <div className="mt-5 flex flex-wrap items-center gap-2.5">
+          <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <a
-              href={waLink('Hi Sourav! I found STΔN studio and want to discuss a custom 3D print / build.')}
+              href={waLink('Hi Sourav! I found STΔN studio and want to discuss a custom 3D print / hardware build.')}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-semibold text-black transition hover:bg-white/90"
             >
               <IconWhatsApp size={15} />
-              Chat on WhatsApp
+              Order / Quote Now
             </a>
             <button
               type="button"
               onClick={(e) => onNavigate('/tools/print-estimator', e.currentTarget)}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-5 py-2.5 text-[13px] font-medium text-white/90 transition hover:bg-white/[0.12]"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-5 py-2.5 text-[13px] font-medium text-white/90 backdrop-blur-md transition hover:bg-white/[0.12]"
             >
               <IconRulerFill size={14} />
               Check STL Cost
@@ -370,55 +226,28 @@ export default function DirectStudio({
           </div>
         </div>
 
+        {/* Iron Man Mark-Suit 3D Curved Hardware Carousel */}
+        <HardwareCarousel />
+
         {/* 4 clear capability lanes */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {SERVICE_LANES.map((lane) => (
-            <ServiceCard key={lane.id} lane={lane} onNavigate={onNavigate} />
-          ))}
-        </div>
-
-        {/* Custom Hardware & Open-Source Dev Decks Showcase */}
-        <div id="hardware-decks" className="space-y-4 pt-2">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <div className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">
-                Open-Source Hardware · Custom Enclosures · Setup Support
-              </div>
-              <h3 className="text-[20px] font-bold tracking-[-0.02em] text-white sm:text-[24px]">
-                Dev Decks &amp; Custom Hardware Builds
-              </h3>
-              <p className="mt-1 max-w-2xl text-[12.5px] leading-relaxed text-white/50">
-                Pre-soldered, 3D-enclosed ESP32 &amp; multi-radio prototyping hardware for learners,
-                makers, and authorized wireless labs. Ships with clean diagnostic firmware and setup guidance.
-              </p>
-            </div>
-            <a
-              href={waLink('Hi Sourav! I want to request a custom hardware / dev deck build.')}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-[12px] font-medium text-white/90 transition hover:bg-white/[0.12]"
-            >
-              Custom Hardware Request
-              <IconArrowRight size={13} />
-            </a>
+        <div className="space-y-4">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/40">
+              02 · Studio Capabilities
+            </p>
+            <h3 className="mt-1.5 text-[20px] font-bold tracking-[-0.02em] text-white sm:text-[24px]">
+              What I Print &amp; Build
+            </h3>
           </div>
-
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            {HARDWARE_BUILDS.map((build) => (
-              <HardwareCard key={build.id} build={build} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {SERVICE_LANES.map((lane) => (
+              <ServiceCard key={lane.id} lane={lane} onNavigate={onNavigate} />
             ))}
-          </div>
-
-          <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.05] px-4 py-3 text-[11.5px] leading-relaxed text-amber-100/80">
-            <strong className="font-semibold text-amber-100">Educational &amp; Authorized Use Only:</strong>{' '}
-            All dev decks are multi-purpose open-source prototyping hardware shipped with basic hardware-test
-            firmware only. Buyers are responsible for ensuring any community firmware they flash is used
-            strictly on their own networks and devices with explicit permission.
           </div>
         </div>
 
         {/* Simple 3-step direct commissioning flow */}
-        <div className="rounded-2xl border border-white/[0.1] bg-white/[0.025] p-5 sm:p-6">
+        <div className="rounded-2xl border border-white/[0.1] bg-white/[0.03] p-5 backdrop-blur-md sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-2">
             <h3 className="text-[14px] font-semibold text-white">How ordering works</h3>
             <span className="font-mono text-[10px] uppercase tracking-widest text-white/35">
@@ -435,6 +264,40 @@ export default function DirectStudio({
                 <p className="text-[12px] leading-relaxed text-white/45">{item.desc}</p>
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Final clean Order Now / Quote Now closing bar */}
+        <div className="flex flex-col items-start justify-between gap-5 rounded-3xl border border-white/[0.14] border-t-white/[0.3] bg-white/[0.04] p-6 backdrop-blur-2xl sm:flex-row sm:items-center sm:p-8">
+          <div className="max-w-xl">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/40">
+              Custom Orders &amp; Hardware Builds
+            </p>
+            <h3 className="mt-1.5 text-[20px] font-bold tracking-[-0.02em] text-white sm:text-[24px]">
+              Have an idea, STL, or custom deck in mind?
+            </h3>
+            <p className="mt-1 text-[13px] text-white/55">
+              Drop a message directly on WhatsApp — fast replies, clear pricing, zero middlemen.
+            </p>
+          </div>
+          <div className="flex w-full flex-wrap gap-2.5 sm:w-auto sm:shrink-0">
+            <a
+              href={waLink('Hi Sourav! I want to place an order with STΔN studio.')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-[13px] font-semibold text-black transition hover:bg-white/90 sm:flex-none"
+            >
+              <IconWhatsApp size={15} />
+              Order Now
+            </a>
+            <a
+              href={waLink('Hi Sourav! Can I get a custom quote for a 3D print or hardware build?')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-6 py-3 text-[13px] font-medium text-white transition hover:bg-white/[0.14] sm:flex-none"
+            >
+              Quote Now
+            </a>
           </div>
         </div>
       </div>

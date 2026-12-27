@@ -84,8 +84,16 @@ export default function RepoHero() {
         <button
           type="button"
           className="hero-scroll-cue"
-          onClick={() => window.animateRollTo?.(1.0, 2600)}
-          title="Scroll to unroll filament"
+          onClick={() => {
+            const target = document.getElementById('inside-the-studio');
+            if (target) {
+              const y = target.getBoundingClientRect().top + window.scrollY - 76;
+              window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+            } else {
+              window.animateRollTo?.(1.0, 2000);
+            }
+          }}
+          title="Explore studio"
           aria-label="Scroll down"
         >
           <svg viewBox="0 0 24 24">
