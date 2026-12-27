@@ -184,17 +184,18 @@ export default function HardwareCarousel() {
 
   const step = useCallback(
     (dir: number) => {
+      if (expanded) return; // Lock carousel navigation while card is expanded
       setSlideDir(dir >= 0 ? 1 : -1);
       setActive((prev) => (prev + dir + count) % count);
     },
-    [count],
+    [count, expanded],
   );
 
-  // Scroll wheel directly over the carousel images steps left/right by direction;
-  // moving the cursor outside scrolls the page normally.
+  // Scroll wheel directly over the carousel images steps left/right when collapsed;
+  // when expanded, carousel is locked so the page scrolls normally until closed.
   useEffect(() => {
     const el = stageRef.current;
-    if (!el) return;
+    if (!el || expanded) return;
     const onWheel = (e: WheelEvent) => {
       const primary = Math.abs(e.deltaX) >= Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       if (Math.abs(primary) < 6) return;
@@ -207,7 +208,7 @@ export default function HardwareCarousel() {
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [step]);
+  }, [step, expanded]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -216,6 +217,7 @@ export default function HardwareCarousel() {
         setExpanded(false);
         return;
       }
+      if (expanded) return;
       if (e.key === 'ArrowLeft') step(-1);
       if (e.key === 'ArrowRight') step(1);
     };
@@ -224,17 +226,18 @@ export default function HardwareCarousel() {
   }, [expanded, step]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (expanded) return;
     dragStartX.current = e.clientX;
     didDrag.current = false;
   };
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragStartX.current === null) return;
+    if (expanded || dragStartX.current === null) return;
     if (Math.abs(e.clientX - dragStartX.current) > 10) {
       didDrag.current = true;
     }
   };
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragStartX.current === null) return;
+    if (expanded || dragStartX.current === null) return;
     const dx = e.clientX - dragStartX.current;
     dragStartX.current = null;
     if (Math.abs(dx) > 48) {
@@ -260,8 +263,9 @@ export default function HardwareCarousel() {
           <button
             type="button"
             onClick={() => step(-1)}
+            disabled={expanded}
             aria-label="Previous hardware build"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-white/80 backdrop-blur-md transition hover:border-white/30 hover:bg-white/[0.12] hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-white/80 backdrop-blur-md transition hover:border-white/30 hover:bg-white/[0.12] hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
           >
             <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="15 18 9 12 15 6" />
@@ -270,8 +274,9 @@ export default function HardwareCarousel() {
           <button
             type="button"
             onClick={() => step(1)}
+            disabled={expanded}
             aria-label="Next hardware build"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-white/80 backdrop-blur-md transition hover:border-white/30 hover:bg-white/[0.12] hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-white/80 backdrop-blur-md transition hover:border-white/30 hover:bg-white/[0.12] hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
           >
             <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="9 18 15 12 9 6" />
@@ -283,6 +288,9 @@ export default function HardwareCarousel() {
       {/* Unified 3D Curved Coverflow Stage + Attached Expanding Card */}
       <div
         ref={stageRef}
+        onClick={(e) => {
+          if (expanded && e.target === e.currentTarget) setExpanded(false);
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -330,8 +338,12 @@ export default function HardwareCarousel() {
               type="button"
               onClick={() => {
                 if (didDrag.current) return;
+                if (expanded) {
+                  setExpanded(false);
+                  return;
+                }
                 if (isCenter) {
-                  setExpanded((v) => !v);
+                  setExpanded(true);
                 } else {
                   setSlideDir(offset >= 0 ? 1 : -1);
                   setActive(idx);
@@ -361,17 +373,46 @@ export default function HardwareCarousel() {
                 draggable={false}
                 className="h-full w-full object-cover"
               />
-              {/* Subtle glass sheen & build code stamp */}
+              {/* Subtle glass sheen & build code stamp (restores original 3871748 expanded hero look) */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-white/[0.06]"
+                className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${
+                  isCenter && expanded
+                    ? 'bg-gradient-to-t from-[#0e0e12] via-[#0e0e12]/25 to-transparent'
+                    : 'bg-gradient-to-t from-black/65 via-transparent to-white/[0.06]'
+                }`}
               />
-              <span className="absolute left-3 top-3 rounded-md border border-white/15 bg-black/55 px-2 py-0.5 font-mono text-[9.5px] tracking-widest text-white/80 backdrop-blur-md">
-                {build.code}
-              </span>
-              {isCenter && (
+              {!(isCenter && expanded) && (
+                <span className="absolute left-3 top-3 rounded-md border border-white/15 bg-black/55 px-2 py-0.5 font-mono text-[9.5px] tracking-widest text-white/80 backdrop-blur-md">
+                  {build.code}
+                </span>
+              )}
+              {isCenter && expanded && (
+                <>
+                  <span
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setExpanded(false);
+                    }}
+                    role="button"
+                    aria-label="Close detail view"
+                    className="absolute right-3 top-3 z-20 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white/85 backdrop-blur-md transition hover:border-white/40 hover:text-white"
+                  >
+                    <IconXmark size={11} />
+                  </span>
+                  <div className="absolute bottom-3 left-4 right-4 text-left">
+                    <span className="block font-mono text-[7px] uppercase tracking-[0.2em] text-white/60">
+                      {build.code} · Open-Source Dev Hardware
+                    </span>
+                    <span className="block text-[16px] font-bold leading-tight tracking-[-0.02em] text-white">
+                      {build.name}
+                    </span>
+                  </div>
+                </>
+              )}
+              {isCenter && !expanded && (
                 <span className="absolute bottom-3 right-3 rounded-full border border-white/20 bg-black/60 px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-wider text-white/90 backdrop-blur-md">
-                  {expanded ? 'Hide details' : 'Click to expand'}
+                  Click to expand
                 </span>
               )}
             </button>
@@ -379,10 +420,10 @@ export default function HardwareCarousel() {
         })}
       </div>
 
-      {/* Directly Attached Spec Sheet — grows seamlessly from bottom of the enlarged image! */}
+      {/* Directly Attached Spec Sheet — exact original 3871748 look, seamlessly attached below enlarged image */}
       <div
         aria-hidden={!expanded}
-        className="relative z-20 mx-auto -mt-[30px] grid w-[87%] max-w-[651px] transition-[grid-template-rows,opacity,margin] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:-mt-[32px]"
+        className="relative z-20 mx-auto grid w-[87%] max-w-[651px] transition-[grid-template-rows,opacity,margin] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{
           gridTemplateRows: expanded ? '1fr' : '0fr',
           opacity: expanded ? 1 : 0,
@@ -390,36 +431,26 @@ export default function HardwareCarousel() {
         }}
       >
         <div className="overflow-hidden">
-          <div className="rounded-b-3xl border border-t-0 border-white/20 bg-[#0d0d11]/88 p-5 shadow-[0_28px_70px_rgba(0,0,0,0.8)] backdrop-blur-2xl sm:p-6">
-            <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
-              <div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/45">
-                  {current.code} · Open-Source Dev Hardware
-                </span>
-                <h4 className="mt-0.5 text-[20px] font-bold tracking-[-0.02em] text-white sm:text-[22px]">
-                  {current.name}
-                </h4>
+          <div className="overflow-hidden rounded-b-3xl border border-t-0 border-white/15 bg-[#0e0e12]/92 shadow-[0_32px_90px_rgba(0,0,0,0.9)] backdrop-blur-2xl">
+            <div className="space-y-5 p-5 sm:p-6">
+              <div className="flex flex-wrap gap-1.5">
+                {current.specs.map((s) => (
+                  <span
+                    key={s}
+                    className="rounded-md border border-white/12 bg-white/[0.06] px-2.5 py-1 font-mono text-[10px] text-white/75"
+                  >
+                    {s}
+                  </span>
+                ))}
               </div>
-              <button
-                type="button"
-                onClick={() => setExpanded(false)}
-                aria-label="Collapse specs"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/[0.05] text-white/65 transition hover:border-white/25 hover:text-white"
-              >
-                <IconXmark size={13} />
-              </button>
-            </div>
 
-            <div className="mt-4 space-y-5">
-              <p className="text-[13px] leading-relaxed text-white/70 sm:text-[13.5px]">
-                {current.overview}
-              </p>
+              <p className="text-[13.5px] leading-relaxed text-white/70">{current.overview}</p>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
-                  <h5 className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+                  <h4 className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
                     Key Capabilities
-                  </h5>
+                  </h4>
                   <ul className="mt-2.5 space-y-2 text-[12.5px] leading-snug text-white/75">
                     {current.highlights.map((h) => (
                       <li key={h} className="flex items-start gap-2">
@@ -430,9 +461,9 @@ export default function HardwareCarousel() {
                   </ul>
                 </div>
                 <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
-                  <h5 className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+                  <h4 className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
                     What&apos;s Included
-                  </h5>
+                  </h4>
                   <ul className="mt-2.5 space-y-2 text-[12.5px] leading-snug text-white/75">
                     {current.included.map((inc) => (
                       <li key={inc} className="flex items-start gap-2">
@@ -450,35 +481,36 @@ export default function HardwareCarousel() {
                 firmware only. Strictly intended for educational learning, custom IoT builds,
                 and authorized testing on hardware and networks you own or have permission to test.
               </p>
+            </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <a
-                  href={waHref(current.orderText)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-semibold text-black transition hover:bg-white/90"
-                >
-                  <IconWhatsApp size={15} />
-                  Order Now
-                </a>
-                <a
-                  href={waHref(current.quoteText)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.08] px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-white/[0.15]"
-                >
-                  Quote Now
-                </a>
-                <a
-                  href={current.repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-4 py-2.5 font-mono text-[11px] text-white/70 transition hover:bg-white/[0.1] hover:text-white"
-                >
-                  Repo
-                  <IconArrowRight size={11} />
-                </a>
-              </div>
+            {/* Bottom Order / Quote / Repo action bar (exact 3871748 styling) */}
+            <div className="flex flex-wrap items-center gap-2.5 border-t border-white/[0.1] bg-black/50 px-5 py-4 backdrop-blur-xl sm:px-6">
+              <a
+                href={waHref(current.orderText)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-semibold text-black transition hover:bg-white/90"
+              >
+                <IconWhatsApp size={15} />
+                Order Now
+              </a>
+              <a
+                href={waHref(current.quoteText)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.08] px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-white/[0.15]"
+              >
+                Quote Now
+              </a>
+              <a
+                href={current.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-4 py-2.5 font-mono text-[11px] text-white/70 transition hover:bg-white/[0.1] hover:text-white"
+              >
+                Repo
+                <IconArrowRight size={11} />
+              </a>
             </div>
           </div>
         </div>
