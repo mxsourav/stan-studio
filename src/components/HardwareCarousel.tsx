@@ -280,14 +280,16 @@ export default function HardwareCarousel() {
         </div>
       </div>
 
-      {/* 3D Curved Coverflow Stage (Iron Man Mark-Suit Arc) */}
+      {/* Unified 3D Curved Coverflow Stage + Attached Expanding Card */}
       <div
         ref={stageRef}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="relative mx-auto flex h-[280px] w-full select-none items-center justify-center overflow-hidden sm:h-[340px] md:h-[370px]"
+        className={`relative mx-auto flex w-full select-none items-center justify-center overflow-hidden transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          expanded ? 'h-[310px] sm:h-[400px] md:h-[430px]' : 'h-[280px] sm:h-[340px] md:h-[370px]'
+        }`}
         style={{ perspective: '1350px', touchAction: 'pan-y' }}
       >
         {/* Subtle ambient floor arc glow under center deck */}
@@ -301,15 +303,22 @@ export default function HardwareCarousel() {
           const abs = Math.abs(offset);
           const isCenter = offset === 0;
 
-          // Clear top-edge stepped arc spacing — solid opacity (zero ghost bleed-through!)
-          const xStep = isMobile ? 148 : 265;
-          const xOuter = isMobile ? 255 : 445;
+          // Clear top-edge stepped arc spacing — when expanded, center card grows
+          // cleanly into a wide hero banner while side cards gently part outward.
+          const xStep = isMobile ? (expanded ? 220 : 148) : (expanded ? 420 : 265);
+          const xOuter = isMobile ? (expanded ? 340 : 255) : (expanded ? 620 : 445);
           const translateX = abs === 0 ? 0 : abs === 1 ? offset * xStep : offset > 0 ? xOuter : -xOuter;
-          const translateY = abs === 0 ? -18 : abs === 1 ? (isMobile ? 18 : 22) : isMobile ? 48 : 58;
-          const translateZ = abs === 0 ? 0 : abs === 1 ? -115 : -245;
+          const translateY = abs === 0 ? (expanded ? 0 : -18) : abs === 1 ? (isMobile ? 22 : 28) : isMobile ? 52 : 64;
+          const translateZ = abs === 0 ? 0 : abs === 1 ? (expanded ? -180 : -115) : -280;
           const rotateY = abs === 0 ? 0 : abs === 1 ? -offset * 25 : -offset * 20;
-          const scale = abs === 0 ? 1 : abs === 1 ? (isMobile ? 0.72 : 0.78) : 0.56;
-          const brightness = abs === 0 ? 1 : abs === 1 ? 0.62 : 0.36;
+          const scale = abs === 0
+            ? expanded
+              ? (isMobile ? 1.18 : 1.48)
+              : 1
+            : abs === 1
+              ? (isMobile ? 0.68 : 0.72)
+              : 0.52;
+          const brightness = abs === 0 ? 1 : abs === 1 ? (expanded ? 0.25 : 0.62) : expanded ? 0.12 : 0.36;
           const zIndex = 30 - abs * 10;
 
           return (
@@ -328,20 +337,22 @@ export default function HardwareCarousel() {
                   setActive(idx);
                 }
               }}
-              aria-label={isCenter ? `Inspect ${build.name}` : `Focus ${build.name}`}
+              aria-label={isCenter ? `Toggle details for ${build.name}` : `Focus ${build.name}`}
               style={{
                 transform: `translate3d(${translateX}px, ${translateY}px, ${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
-                opacity: 1,
+                opacity: expanded && !isCenter ? 0.35 : 1,
                 filter: `brightness(${brightness})`,
                 zIndex,
-                transition: 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1), filter 460ms ease, box-shadow 460ms ease, border-color 460ms ease',
+                transition: 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1), filter 460ms ease, opacity 460ms ease, box-shadow 460ms ease, border-color 460ms ease, border-radius 460ms ease',
               }}
-              className={`absolute aspect-video w-[74%] max-w-[440px] cursor-pointer overflow-hidden rounded-2xl border bg-[#0b0b0e] text-left focus:outline-none sm:w-[52%] md:w-[440px] ${
+              className={`absolute aspect-video w-[74%] max-w-[440px] cursor-pointer overflow-hidden border bg-[#0b0b0e] text-left focus:outline-none sm:w-[52%] md:w-[440px] ${
                 isCenter
-                  ? 'border-white/30 border-t-white/55 shadow-[0_32px_80px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.35)]'
+                  ? expanded
+                    ? 'rounded-t-2xl rounded-b-none border-white/25 border-b-transparent border-t-white/45 shadow-[0_24px_70px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.3)]'
+                    : 'rounded-2xl border-white/30 border-t-white/55 shadow-[0_32px_80px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.35)]'
                   : abs === 1
-                    ? 'border-white/15 shadow-[0_26px_60px_rgba(0,0,0,0.95),0_8px_24px_rgba(0,0,0,0.8)] hover:border-white/30'
-                    : 'border-white/10 shadow-[0_22px_50px_rgba(0,0,0,0.95)] hover:border-white/25'
+                    ? 'rounded-2xl border-white/15 shadow-[0_26px_60px_rgba(0,0,0,0.95),0_8px_24px_rgba(0,0,0,0.8)] hover:border-white/30'
+                    : 'rounded-2xl border-white/10 shadow-[0_22px_50px_rgba(0,0,0,0.95)] hover:border-white/25'
               }`}
             >
               <img
@@ -368,100 +379,18 @@ export default function HardwareCarousel() {
         })}
       </div>
 
-      {/* Centered Brief Under Active Deck — Apple optical directional dissolve */}
-      <div className="mx-auto max-w-xl text-center">
-        <div
-          key={current.id}
-          style={{
-            animation: `${slideDir >= 0 ? 'appleRevealNext' : 'appleRevealPrev'} 460ms cubic-bezier(0.25, 1, 0.5, 1)`,
-          }}
-          className="space-y-2.5"
-        >
-          <div className="flex items-center justify-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">
-            <span>{current.code}</span>
-            <span>·</span>
-            <span>{active + 1} / {count}</span>
-          </div>
-          <h4 className="text-[20px] font-bold tracking-[-0.02em] text-white sm:text-[22px]">
-            {current.name}
-          </h4>
-          <p className="text-[13px] leading-relaxed text-white/60 sm:text-[13.5px]">
-            {current.brief}
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
-            {current.specs.map((s) => (
-              <span
-                key={s}
-                className="rounded-md border border-white/10 bg-white/[0.05] px-2 py-0.5 font-mono text-[9.5px] text-white/65"
-              >
-                {s}
-              </span>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-3">
-            <button
-              type="button"
-              onClick={() => setExpanded((v) => !v)}
-              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-[12.5px] font-semibold text-black transition hover:bg-white/90"
-            >
-              {expanded ? 'Hide Specs' : 'Expand Specs'}
-              <svg
-                width={13}
-                height={13}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={`transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`}
-              >
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </button>
-            <a
-              href={waHref(current.orderText)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-5 py-2 text-[12.5px] font-medium text-white/90 backdrop-blur-md transition hover:bg-white/[0.14]"
-            >
-              <IconWhatsApp size={14} />
-              Order / Quote
-            </a>
-          </div>
-        </div>
-
-        {/* Selector dots */}
-        <div className="mt-5 flex items-center justify-center gap-1.5">
-          {HARDWARE_BUILDS.map((b, idx) => (
-            <button
-              key={b.id}
-              type="button"
-              onClick={() => {
-                setSlideDir(idx >= active ? 1 : -1);
-                setActive(idx);
-              }}
-              aria-label={`Select ${b.name}`}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                idx === active ? 'w-6 bg-white' : 'w-1.5 bg-white/25 hover:bg-white/45'
-              }`}
-            />
-          ))}
-        </div>
-      </div>
-
-      {/* Inline Smooth Expanding Detail Drawer (NO popup overlay, zero jump!) */}
+      {/* Directly Attached Spec Sheet — grows seamlessly from bottom of the enlarged image! */}
       <div
         aria-hidden={!expanded}
-        className="mx-auto grid max-w-3xl transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="relative z-20 mx-auto -mt-[30px] grid w-[87%] max-w-[651px] transition-[grid-template-rows,opacity,margin] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:-mt-[32px]"
         style={{
           gridTemplateRows: expanded ? '1fr' : '0fr',
           opacity: expanded ? 1 : 0,
+          marginTop: expanded ? (isMobile ? '-14px' : '-32px') : '0px',
         }}
       >
         <div className="overflow-hidden">
-          <div className="mt-2 rounded-3xl border border-white/15 border-t-white/30 bg-[#0d0d11]/75 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-2xl sm:p-6">
+          <div className="rounded-b-3xl border border-t-0 border-white/20 bg-[#0d0d11]/88 p-5 shadow-[0_28px_70px_rgba(0,0,0,0.8)] backdrop-blur-2xl sm:p-6">
             <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
               <div>
                 <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/45">
@@ -554,6 +483,90 @@ export default function HardwareCarousel() {
           </div>
         </div>
       </div>
+
+      {/* Centered Brief Under Active Deck — Apple optical directional dissolve */}
+      {!expanded && (
+      <div className="mx-auto max-w-xl text-center">
+        <div
+          key={current.id}
+          style={{
+            animation: `${slideDir >= 0 ? 'appleRevealNext' : 'appleRevealPrev'} 460ms cubic-bezier(0.25, 1, 0.5, 1)`,
+          }}
+          className="space-y-2.5"
+        >
+          <div className="flex items-center justify-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">
+            <span>{current.code}</span>
+            <span>·</span>
+            <span>{active + 1} / {count}</span>
+          </div>
+          <h4 className="text-[20px] font-bold tracking-[-0.02em] text-white sm:text-[22px]">
+            {current.name}
+          </h4>
+          <p className="text-[13px] leading-relaxed text-white/60 sm:text-[13.5px]">
+            {current.brief}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+            {current.specs.map((s) => (
+              <span
+                key={s}
+                className="rounded-md border border-white/10 bg-white/[0.05] px-2 py-0.5 font-mono text-[9.5px] text-white/65"
+              >
+                {s}
+              </span>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-3">
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-[12.5px] font-semibold text-black transition hover:bg-white/90"
+            >
+              Expand Specs
+              <svg
+                width={13}
+                height={13}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            <a
+              href={waHref(current.orderText)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-5 py-2 text-[12.5px] font-medium text-white/90 backdrop-blur-md transition hover:bg-white/[0.14]"
+            >
+              <IconWhatsApp size={14} />
+              Order / Quote
+            </a>
+          </div>
+        </div>
+
+        {/* Selector dots */}
+        <div className="mt-5 flex items-center justify-center gap-1.5">
+          {HARDWARE_BUILDS.map((b, idx) => (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => {
+                setSlideDir(idx >= active ? 1 : -1);
+                setActive(idx);
+              }}
+              aria-label={`Select ${b.name}`}
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                idx === active ? 'w-6 bg-white' : 'w-1.5 bg-white/25 hover:bg-white/45'
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+      )}
     </div>
   );
 }
