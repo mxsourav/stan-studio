@@ -168,6 +168,9 @@ export default function HardwareCarousel() {
   const [active, setActive] = useState(2);
   const [slideDir, setSlideDir] = useState<1 | -1>(1);
   const [detail, setDetail] = useState<HardwareBuild | null>(null);
+  const [originRect, setOriginRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [modalExpanded, setModalExpanded] = useState(false);
+  const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 640 : false,
   );
@@ -190,22 +193,38 @@ export default function HardwareCarousel() {
     [count],
   );
 
-  // Smooth mouse-wheel / trackpad swipe on carousel (horizontal or Shift+wheel
-  // so vertical page scrolling is never trapped).
+  const openDetail = useCallback((build: HardwareBuild, el: HTMLElement | null) => {
+    const r = el?.getBoundingClientRect();
+    setOriginRect(r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null);
+    setModalExpanded(false);
+    setDetail(build);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setModalExpanded(true));
+    });
+  }, []);
+
+  const closeDetail = useCallback(() => {
+    setModalExpanded(false);
+    window.setTimeout(() => {
+      setDetail(null);
+      setOriginRect(null);
+    }, 260);
+  }, []);
+
+  // Scroll wheel directly over the carousel images steps left/right by direction;
+  // moving the cursor outside scrolls the page normally.
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      const horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-      const shiftVert = e.shiftKey && Math.abs(e.deltaY) > 6;
-      if (!horiz && !shiftVert) return;
-      const delta = horiz ? e.deltaX : e.deltaY;
-      if (Math.abs(delta) < 12) return;
+      const primary = Math.abs(e.deltaX) >= Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (Math.abs(primary) < 6) return;
       e.preventDefault();
+      e.stopPropagation();
       const now = performance.now();
-      if (now - wheelLock.current < 320) return;
+      if (now - wheelLock.current < 280) return;
       wheelLock.current = now;
-      step(delta > 0 ? 1 : -1);
+      step(primary > 0 ? 1 : -1);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -215,7 +234,7 @@ export default function HardwareCarousel() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (detail) {
-        if (e.key === 'Escape') setDetail(null);
+        if (e.key === 'Escape') closeDetail();
         return;
       }
       if (e.key === 'ArrowLeft') step(-1);
@@ -223,7 +242,7 @@ export default function HardwareCarousel() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [detail, step]);
+  }, [detail, step, closeDetail]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     dragStartX.current = e.clientX;
@@ -317,11 +336,14 @@ export default function HardwareCarousel() {
           return (
             <button
               key={build.id}
+              ref={(node) => {
+                cardRefs.current[idx] = node;
+              }}
               type="button"
-              onClick={() => {
+              onClick={(e) => {
                 if (didDrag.current) return;
                 if (isCenter) {
-                  setDetail(build);
+                  openDetail(build, e.currentTarget);
                 } else {
                   setSlideDir(offset >= 0 ? 1 : -1);
                   setActive(idx);
@@ -401,7 +423,7 @@ export default function HardwareCarousel() {
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-3">
             <button
               type="button"
-              onClick={() => setDetail(current)}
+              onClick={() => openDetail(current, cardRefs.current[active])}
               className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-[12.5px] font-semibold text-black transition hover:bg-white/90"
             >
               View Full Specs
@@ -438,7 +460,7 @@ export default function HardwareCarousel() {
         </div>
       </div>
 
-      {/* Smooth Expanded Hardware Detail Modal */}
+      {/* Smooth Card-to-Sheet Expansion Detail Modal */}
       {detail &&
         createPortal(
           <div
@@ -446,19 +468,43 @@ export default function HardwareCarousel() {
             aria-modal="true"
             aria-label={detail.name}
             onClick={(e) => {
-              if (e.target === e.currentTarget) setDetail(null);
+              if (e.target === e.currentTarget) closeDetail();
             }}
-            style={{ animation: 'modalBackdropIn 220ms ease' }}
+            style={{
+              opacity: modalExpanded ? 1 : 0,
+              transition: 'opacity 280ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 backdrop-blur-xl sm:p-6"
           >
             <div
-              style={{ animation: 'modalCardIn 320ms cubic-bezier(0.22, 1, 0.36, 1)' }}
-              className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/15 border-t-white/35 bg-[#0e0e12]/90 shadow-[0_32px_90px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-2xl"
+              style={(() => {
+                if (modalExpanded || !originRect) {
+                  return {
+                    transform: 'translate3d(0px, 0px, 0px) scale(1, 1)',
+                    borderRadius: '24px',
+                    opacity: modalExpanded ? 1 : 0.92,
+                    transition: 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease, border-radius 380ms ease',
+                  };
+                }
+                const targetW = Math.min(window.innerWidth - 24, 672);
+                const targetH = Math.min(window.innerHeight * 0.9, 760);
+                const dx = originRect.x + originRect.w / 2 - window.innerWidth / 2;
+                const dy = originRect.y + originRect.h / 2 - window.innerHeight / 2;
+                const sx = Math.max(0.2, originRect.w / targetW);
+                const sy = Math.max(0.2, originRect.h / targetH);
+                return {
+                  transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0px) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`,
+                  borderRadius: '28px',
+                  opacity: 0.92,
+                  transition: 'transform 260ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms ease, border-radius 260ms ease',
+                };
+              })()}
+              className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/15 border-t-white/35 bg-[#0e0e12]/92 shadow-[0_32px_90px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-2xl"
             >
               {/* Close */}
               <button
                 type="button"
-                onClick={() => setDetail(null)}
+                onClick={closeDetail}
                 aria-label="Close detail view"
                 className="absolute right-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white/75 backdrop-blur-md transition hover:border-white/30 hover:text-white"
               >

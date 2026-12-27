@@ -191,23 +191,23 @@ export default function DirectStudio({
   return (
     <section className="frosted-studio-stage relative z-40 px-4 pb-16 pt-12 sm:px-6 sm:pb-24 sm:pt-16">
       <div className="relative mx-auto max-w-6xl space-y-14 sm:space-y-20">
-        {/* Clean editorial intro — no neon AI pill */}
+        {/* Clean editorial intro — Prototyping Lab positioning */}
         <div className="max-w-2xl">
           <p className="font-mono text-[10.5px] uppercase tracking-[0.22em] text-white/45">
-            Kolkata · Direct Fabrication &amp; Hardware
+            Kolkata · Prototyping &amp; Hardware Lab
           </p>
           <h2 className="mt-2 text-[26px] font-bold tracking-[-0.03em] text-white sm:text-[36px] sm:leading-[1.12]">
-            Need something 3D printed or built? Talk directly to me.
+            Ideas turned into real hardware &amp; prototypes.
           </h2>
           <p className="mt-3 text-[13.5px] leading-relaxed text-white/55 sm:text-[15px]">
-            No complicated checkout cart. From open-source pocket dev decks and ESP32/OLED desk
-            gadgets to custom enclosures, shadow lamps, and local QR stands — message me directly
-            on WhatsApp for an honest quote.
+            Not just 3D printing — an independent prototyping lab covering ESP32 &amp; RF dev decks,
+            custom electronics, soldered gadgets, precision enclosures, shadow lamps, and local QR
+            stands. Talk directly to me on WhatsApp.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <a
-              href={waLink('Hi Sourav! I found STΔN studio and want to discuss a custom 3D print / hardware build.')}
+              href={waLink('Hi Sourav! I found STΔN studio and want to discuss a prototype / custom hardware build.')}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-semibold text-black transition hover:bg-white/90"
@@ -233,10 +233,10 @@ export default function DirectStudio({
         <div className="space-y-4">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/40">
-              02 · Studio Capabilities
+              02 · Lab Capabilities
             </p>
             <h3 className="mt-1.5 text-[20px] font-bold tracking-[-0.02em] text-white sm:text-[24px]">
-              What I Print &amp; Build
+              What the Lab Builds
             </h3>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
