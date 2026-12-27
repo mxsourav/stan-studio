@@ -92,6 +92,140 @@ const HOW_IT_WORKS = [
   },
 ];
 
+interface HardwareBuild {
+  id: string;
+  name: string;
+  image: string;
+  summary: string;
+  specs: string[];
+  repoUrl: string;
+  waText: string;
+}
+
+const HARDWARE_BUILDS: HardwareBuild[] = [
+  {
+    id: 'raone',
+    name: 'RAONE Dual-Band RF Analyzer',
+    image: '/hardware/raone.webp',
+    summary: 'Compact dual-band 2.4/5GHz wireless diagnostic handheld built on BW16 RTL8720DN with untethered OLED interface.',
+    specs: ['BW16 RTL8720DN', '2.4 / 5GHz', 'OLED UI'],
+    repoUrl: 'https://github.com/mxsourav/RAONE-5G-Deauther',
+    waText: 'Hi Sourav! I saw RAONE Dual-Band RF Analyzer on STΔN studio and want to ask about a custom assembled build / enclosure quote.',
+  },
+  {
+    id: 'tetrax',
+    name: 'TetraX RF Platform',
+    image: '/hardware/tetrax.webp',
+    summary: 'Multi-radio analysis platform for 802.11, BLE, and 2.4GHz ISM lab bands with Master/Slave UART coordination.',
+    specs: ['ESP32', 'BLE / 2.4GHz', 'Dual-Core'],
+    repoUrl: 'https://github.com/mxsourav/TetraX',
+    waText: 'Hi Sourav! I want to ask about a custom TetraX RF Platform build & setup support.',
+  },
+  {
+    id: 'bluebox-v3',
+    name: 'Blue-Box V3',
+    image: '/hardware/bluebox-v3.webp',
+    summary: 'Portable wireless research handheld with spectrum view, SD logging, and custom 3D-printed snap enclosure.',
+    specs: ['ESP32-S3', 'Spectrum View', 'SD Logging'],
+    repoUrl: 'https://github.com/mxsourav/Blue-Box',
+    waText: 'Hi Sourav! I want to inquire about a custom Blue-Box V3 dev deck build and pricing.',
+  },
+  {
+    id: 'bruceforce',
+    name: 'Bruce Force Handheld',
+    image: '/hardware/bruceforce.webp',
+    summary: 'Multi-firmware pocket prototyping board supporting open-source wireless research, NFC, and display workflows.',
+    specs: ['Multi-Firmware', 'TFT Display', 'Prototyping'],
+    repoUrl: 'https://github.com/mxsourav/BruceForce',
+    waText: 'Hi Sourav! I want to ask about a custom Bruce Force pocket dev build with enclosure & support.',
+  },
+  {
+    id: 'cyberdeck-v3',
+    name: 'Cyberdeck V3',
+    image: '/hardware/cyberdeck-v3.webp',
+    summary: 'Ruggedized portable hardware terminal featuring telemetry HUD, dual external antennas, and tactile mechanical keys.',
+    specs: ['Dual Antenna', 'Telemetry HUD', 'Mech Keys'],
+    repoUrl: 'https://github.com/mxsourav/cyberdeck-v3',
+    waText: 'Hi Sourav! I saw Cyberdeck V3 on STΔN studio and want to ask about custom hardware / enclosure pricing.',
+  },
+  {
+    id: 'bluebox-firmware',
+    name: 'BlueBox ESP32-S3 Firmware Kit',
+    image: '/hardware/bluebox-firmware.webp',
+    summary: 'Custom ESP32-S3 N16R8 board setup driving 3.5" TFT touch, dual NRF24, and CC1101 transceivers for lab learning.',
+    specs: ['ESP32-S3 N16R8', '3.5" Touch', 'NRF24 / CC1101'],
+    repoUrl: 'https://github.com/mxsourav/firmware',
+    waText: 'Hi Sourav! I want to ask about the ESP32-S3 N16R8 3.5" Touch dev kit & firmware setup support.',
+  },
+];
+
+function HardwareCard({ build }: { build: HardwareBuild }) {
+  const ref = useSpotlight<HTMLElement>();
+  return (
+    <article
+      ref={ref}
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.12] border-t-white/[0.28] bg-[#0d0d10]/85 backdrop-blur-2xl transition-[border-color,box-shadow] duration-300 hover:border-white/25 hover:shadow-[0_20px_50px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.3)]"
+    >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        style={{
+          background:
+            'radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.07), transparent 65%)',
+        }}
+      />
+
+      <div className="relative aspect-video w-full overflow-hidden border-b border-white/[0.08] bg-black">
+        <img
+          src={build.image}
+          alt={build.name}
+          loading="lazy"
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+        />
+      </div>
+
+      <div className="relative z-20 flex flex-1 flex-col p-4">
+        <h4 className="text-[14.5px] font-semibold tracking-[-0.015em] text-white">
+          {build.name}
+        </h4>
+        <p className="mt-1.5 text-[12px] leading-relaxed text-white/50">{build.summary}</p>
+
+        <div className="mt-3 flex flex-wrap gap-1">
+          {build.specs.map((s) => (
+            <span
+              key={s}
+              className="rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] leading-none text-white/55"
+            >
+              {s}
+            </span>
+          ))}
+        </div>
+
+        <div className="mt-auto flex items-center gap-2 pt-4">
+          <a
+            href={waLink(build.waText)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11.5px] font-semibold text-black transition hover:bg-white/90"
+          >
+            <IconWhatsApp size={12} />
+            Request Build
+          </a>
+          <a
+            href={build.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 font-mono text-[10.5px] text-white/80 transition hover:bg-white/[0.12] hover:text-white"
+          >
+            Repo
+            <IconArrowRight size={11} />
+          </a>
+        </div>
+      </div>
+    </article>
+  );
+}
+
 function useSpotlight<T extends HTMLElement>() {
   return useCallback((el: T | null) => {
     if (!el) return;
@@ -241,6 +375,46 @@ export default function DirectStudio({
           {SERVICE_LANES.map((lane) => (
             <ServiceCard key={lane.id} lane={lane} onNavigate={onNavigate} />
           ))}
+        </div>
+
+        {/* Custom Hardware & Open-Source Dev Decks Showcase */}
+        <div id="hardware-decks" className="space-y-4 pt-2">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">
+                Open-Source Hardware · Custom Enclosures · Setup Support
+              </div>
+              <h3 className="text-[20px] font-bold tracking-[-0.02em] text-white sm:text-[24px]">
+                Dev Decks &amp; Custom Hardware Builds
+              </h3>
+              <p className="mt-1 max-w-2xl text-[12.5px] leading-relaxed text-white/50">
+                Pre-soldered, 3D-enclosed ESP32 &amp; multi-radio prototyping hardware for learners,
+                makers, and authorized wireless labs. Ships with clean diagnostic firmware and setup guidance.
+              </p>
+            </div>
+            <a
+              href={waLink('Hi Sourav! I want to request a custom hardware / dev deck build.')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-[12px] font-medium text-white/90 transition hover:bg-white/[0.12]"
+            >
+              Custom Hardware Request
+              <IconArrowRight size={13} />
+            </a>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {HARDWARE_BUILDS.map((build) => (
+              <HardwareCard key={build.id} build={build} />
+            ))}
+          </div>
+
+          <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.05] px-4 py-3 text-[11.5px] leading-relaxed text-amber-100/80">
+            <strong className="font-semibold text-amber-100">Educational &amp; Authorized Use Only:</strong>{' '}
+            All dev decks are multi-purpose open-source prototyping hardware shipped with basic hardware-test
+            firmware only. Buyers are responsible for ensuring any community firmware they flash is used
+            strictly on their own networks and devices with explicit permission.
+          </div>
         </div>
 
         {/* Simple 3-step direct commissioning flow */}
