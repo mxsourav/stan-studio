@@ -84,7 +84,7 @@ const HOW_IT_WORKS = [
   {
     step: '02',
     title: 'Get a clear ₹ quote',
-    desc: 'I reply directly with exact price, filament color options, and realistic turnaround time.',
+    desc: 'We reply directly with exact price, filament color options, and realistic turnaround time.',
   },
   {
     step: '03',
@@ -202,7 +202,7 @@ export default function DirectStudio({
           <p className="mt-3 text-[13.5px] leading-relaxed text-white/55 sm:text-[15px]">
             Not just 3D printing — an independent prototyping lab covering ESP32 &amp; RF dev decks,
             custom electronics, soldered gadgets, precision enclosures, shadow lamps, and local QR
-            stands. Talk directly to me on WhatsApp.
+            stands. Talk directly to us on WhatsApp.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-2.5">
