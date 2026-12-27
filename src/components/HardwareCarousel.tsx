@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { IconArrowRight, IconWhatsApp, IconXmark } from './icons';
 import { WHATSAPP_NUMBER } from '../config';
 
@@ -167,9 +166,7 @@ export default function HardwareCarousel() {
   // Open with Cyberdeck V3 (index 2) centered in the balanced 5-card arc.
   const [active, setActive] = useState(2);
   const [slideDir, setSlideDir] = useState<1 | -1>(1);
-  const [detail, setDetail] = useState<HardwareBuild | null>(null);
-  const [originRect, setOriginRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  const [modalExpanded, setModalExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 640 : false,
@@ -193,24 +190,6 @@ export default function HardwareCarousel() {
     [count],
   );
 
-  const openDetail = useCallback((build: HardwareBuild, el: HTMLElement | null) => {
-    const r = el?.getBoundingClientRect();
-    setOriginRect(r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null);
-    setModalExpanded(false);
-    setDetail(build);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => setModalExpanded(true));
-    });
-  }, []);
-
-  const closeDetail = useCallback(() => {
-    setModalExpanded(false);
-    window.setTimeout(() => {
-      setDetail(null);
-      setOriginRect(null);
-    }, 260);
-  }, []);
-
   // Scroll wheel directly over the carousel images steps left/right by direction;
   // moving the cursor outside scrolls the page normally.
   useEffect(() => {
@@ -230,11 +209,11 @@ export default function HardwareCarousel() {
     return () => el.removeEventListener('wheel', onWheel);
   }, [step]);
 
-  // Keyboard navigation when carousel is visible or modal is open
+  // Keyboard navigation
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (detail) {
-        if (e.key === 'Escape') closeDetail();
+      if (e.key === 'Escape' && expanded) {
+        setExpanded(false);
         return;
       }
       if (e.key === 'ArrowLeft') step(-1);
@@ -242,7 +221,7 @@ export default function HardwareCarousel() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [detail, step, closeDetail]);
+  }, [expanded, step]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     dragStartX.current = e.clientX;
@@ -340,10 +319,10 @@ export default function HardwareCarousel() {
                 cardRefs.current[idx] = node;
               }}
               type="button"
-              onClick={(e) => {
+              onClick={() => {
                 if (didDrag.current) return;
                 if (isCenter) {
-                  openDetail(build, e.currentTarget);
+                  setExpanded((v) => !v);
                 } else {
                   setSlideDir(offset >= 0 ? 1 : -1);
                   setActive(idx);
@@ -381,7 +360,7 @@ export default function HardwareCarousel() {
               </span>
               {isCenter && (
                 <span className="absolute bottom-3 right-3 rounded-full border border-white/20 bg-black/60 px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-wider text-white/90 backdrop-blur-md">
-                  Click to inspect
+                  {expanded ? 'Hide details' : 'Click to expand'}
                 </span>
               )}
             </button>
@@ -423,11 +402,23 @@ export default function HardwareCarousel() {
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-3">
             <button
               type="button"
-              onClick={() => openDetail(current, cardRefs.current[active])}
+              onClick={() => setExpanded((v) => !v)}
               className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-[12.5px] font-semibold text-black transition hover:bg-white/90"
             >
-              View Full Specs
-              <IconArrowRight size={13} />
+              {expanded ? 'Hide Specs' : 'Expand Specs'}
+              <svg
+                width={13}
+                height={13}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={`transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`}
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
             </button>
             <a
               href={waHref(current.orderText)}
@@ -460,137 +451,80 @@ export default function HardwareCarousel() {
         </div>
       </div>
 
-      {/* Smooth Card-to-Sheet Expansion Detail Modal */}
-      {detail &&
-        createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={detail.name}
-            onClick={(e) => {
-              if (e.target === e.currentTarget) closeDetail();
-            }}
-            style={{
-              opacity: modalExpanded ? 1 : 0,
-              transition: 'opacity 280ms cubic-bezier(0.22, 1, 0.36, 1)',
-            }}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 backdrop-blur-xl sm:p-6"
-          >
-            <div
-              style={(() => {
-                if (modalExpanded || !originRect) {
-                  return {
-                    transform: 'translate3d(0px, 0px, 0px) scale(1, 1)',
-                    borderRadius: '24px',
-                    opacity: modalExpanded ? 1 : 0.92,
-                    transition: 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease, border-radius 380ms ease',
-                  };
-                }
-                const targetW = Math.min(window.innerWidth - 24, 672);
-                const targetH = Math.min(window.innerHeight * 0.9, 760);
-                const dx = originRect.x + originRect.w / 2 - window.innerWidth / 2;
-                const dy = originRect.y + originRect.h / 2 - window.innerHeight / 2;
-                const sx = Math.max(0.2, originRect.w / targetW);
-                const sy = Math.max(0.2, originRect.h / targetH);
-                return {
-                  transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0px) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`,
-                  borderRadius: '28px',
-                  opacity: 0.92,
-                  transition: 'transform 260ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms ease, border-radius 260ms ease',
-                };
-              })()}
-              className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/15 border-t-white/35 bg-[#0e0e12]/92 shadow-[0_32px_90px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-2xl"
-            >
-              {/* Close */}
+      {/* Inline Smooth Expanding Detail Drawer (NO popup overlay, zero jump!) */}
+      <div
+        aria-hidden={!expanded}
+        className="mx-auto grid max-w-3xl transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{
+          gridTemplateRows: expanded ? '1fr' : '0fr',
+          opacity: expanded ? 1 : 0,
+        }}
+      >
+        <div className="overflow-hidden">
+          <div className="mt-2 rounded-3xl border border-white/15 border-t-white/30 bg-[#0d0d11]/75 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-2xl sm:p-6">
+            <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/45">
+                  {current.code} · Open-Source Dev Hardware
+                </span>
+                <h4 className="mt-0.5 text-[20px] font-bold tracking-[-0.02em] text-white sm:text-[22px]">
+                  {current.name}
+                </h4>
+              </div>
               <button
                 type="button"
-                onClick={closeDetail}
-                aria-label="Close detail view"
-                className="absolute right-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white/75 backdrop-blur-md transition hover:border-white/30 hover:text-white"
+                onClick={() => setExpanded(false)}
+                aria-label="Collapse specs"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/[0.05] text-white/65 transition hover:border-white/25 hover:text-white"
               >
-                <IconXmark size={14} />
+                <IconXmark size={13} />
               </button>
+            </div>
 
-              {/* Scrollable content */}
-              <div className="no-scrollbar flex-1 overflow-y-auto">
-                <div className="relative aspect-video w-full border-b border-white/[0.08] bg-black">
-                  <img
-                    src={detail.image}
-                    alt={detail.name}
-                    className="h-full w-full object-cover"
-                  />
-                  <div
-                    aria-hidden
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0e0e12] via-transparent to-transparent"
-                  />
-                  <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-end justify-between gap-2">
-                    <div>
-                      <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/55">
-                        {detail.code} · Open-Source Dev Hardware
-                      </span>
-                      <h3 className="mt-0.5 text-[22px] font-bold tracking-[-0.02em] text-white sm:text-[26px]">
-                        {detail.name}
-                      </h3>
-                    </div>
-                  </div>
-                </div>
+            <div className="mt-4 space-y-5">
+              <p className="text-[13px] leading-relaxed text-white/70 sm:text-[13.5px]">
+                {current.overview}
+              </p>
 
-                <div className="space-y-5 p-5 sm:p-6">
-                  <div className="flex flex-wrap gap-1.5">
-                    {detail.specs.map((s) => (
-                      <span
-                        key={s}
-                        className="rounded-md border border-white/12 bg-white/[0.06] px-2.5 py-1 font-mono text-[10px] text-white/75"
-                      >
-                        {s}
-                      </span>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+                  <h5 className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+                    Key Capabilities
+                  </h5>
+                  <ul className="mt-2.5 space-y-2 text-[12.5px] leading-snug text-white/75">
+                    {current.highlights.map((h) => (
+                      <li key={h} className="flex items-start gap-2">
+                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-white/50" />
+                        <span>{h}</span>
+                      </li>
                     ))}
-                  </div>
-
-                  <p className="text-[13.5px] leading-relaxed text-white/70">{detail.overview}</p>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
-                      <h4 className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
-                        Key Capabilities
-                      </h4>
-                      <ul className="mt-2.5 space-y-2 text-[12.5px] leading-snug text-white/75">
-                        {detail.highlights.map((h) => (
-                          <li key={h} className="flex items-start gap-2">
-                            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-white/50" />
-                            <span>{h}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
-                      <h4 className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
-                        What&apos;s Included
-                      </h4>
-                      <ul className="mt-2.5 space-y-2 text-[12.5px] leading-snug text-white/75">
-                        {detail.included.map((inc) => (
-                          <li key={inc} className="flex items-start gap-2">
-                            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-white/50" />
-                            <span>{inc}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-
-                  <p className="rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 py-3 text-[11.5px] leading-relaxed text-white/50">
-                    <strong className="font-semibold text-white/75">Responsible Use Notice:</strong>{' '}
-                    Multi-purpose open-source prototyping hardware shipped with basic diagnostic test
-                    firmware only. Strictly intended for educational learning, custom IoT builds,
-                    and authorized testing on hardware and networks you own or have permission to test.
-                  </p>
+                  </ul>
+                </div>
+                <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+                  <h5 className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+                    What&apos;s Included
+                  </h5>
+                  <ul className="mt-2.5 space-y-2 text-[12.5px] leading-snug text-white/75">
+                    {current.included.map((inc) => (
+                      <li key={inc} className="flex items-start gap-2">
+                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-white/50" />
+                        <span>{inc}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </div>
 
-              {/* Sticky Order / Quote action bar */}
-              <div className="flex flex-wrap items-center gap-2.5 border-t border-white/[0.1] bg-black/50 px-5 py-4 backdrop-blur-xl sm:px-6">
+              <p className="rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 py-3 text-[11.5px] leading-relaxed text-white/50">
+                <strong className="font-semibold text-white/75">Responsible Use Notice:</strong>{' '}
+                Multi-purpose open-source prototyping hardware shipped with basic diagnostic test
+                firmware only. Strictly intended for educational learning, custom IoT builds,
+                and authorized testing on hardware and networks you own or have permission to test.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <a
-                  href={waHref(detail.orderText)}
+                  href={waHref(current.orderText)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-semibold text-black transition hover:bg-white/90"
@@ -599,7 +533,7 @@ export default function HardwareCarousel() {
                   Order Now
                 </a>
                 <a
-                  href={waHref(detail.quoteText)}
+                  href={waHref(current.quoteText)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.08] px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-white/[0.15]"
@@ -607,7 +541,7 @@ export default function HardwareCarousel() {
                   Quote Now
                 </a>
                 <a
-                  href={detail.repoUrl}
+                  href={current.repoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-4 py-2.5 font-mono text-[11px] text-white/70 transition hover:bg-white/[0.1] hover:text-white"
@@ -617,9 +551,9 @@ export default function HardwareCarousel() {
                 </a>
               </div>
             </div>
-          </div>,
-          document.body,
-        )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

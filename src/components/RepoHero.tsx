@@ -91,7 +91,7 @@ export default function RepoHero() {
               return;
             }
             const startY = window.scrollY;
-            const endY = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 76);
+            const endY = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 12);
             const distance = endY - startY;
             const duration = 3200; // smooth slow cinematic glide
             const startTime = performance.now();
