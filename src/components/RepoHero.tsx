@@ -93,7 +93,7 @@ export default function RepoHero() {
             const startY = window.scrollY;
             const endY = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 76);
             const distance = endY - startY;
-            const duration = 2200; // cinematic slow -> cruise -> slow glide
+            const duration = 3200; // smooth slow cinematic glide
             const startTime = performance.now();
             let cancelled = false;
             const cancel = () => {
@@ -104,14 +104,14 @@ export default function RepoHero() {
             window.addEventListener('wheel', cancel, { passive: true, once: true });
             window.addEventListener('touchstart', cancel, { passive: true, once: true });
 
-            // Quintic ease-in-out: ultra-gentle start, smooth glide, soft slow settle
-            const easeInOutQuint = (t: number) =>
-              t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+            // Smooth cubic ease-in-out: gentle start, steady calm cruise, soft settle
+            const easeInOutCubic = (t: number) =>
+              t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
             const tick = (now: number) => {
               if (cancelled) return;
               const p = Math.min(1, (now - startTime) / duration);
-              window.scrollTo(0, startY + distance * easeInOutQuint(p));
+              window.scrollTo(0, startY + distance * easeInOutCubic(p));
               if (p < 1) {
                 requestAnimationFrame(tick);
               } else {

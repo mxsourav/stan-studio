@@ -166,12 +166,15 @@ export default function HardwareCarousel() {
   const count = HARDWARE_BUILDS.length;
   // Open with Cyberdeck V3 (index 2) centered in the balanced 5-card arc.
   const [active, setActive] = useState(2);
+  const [slideDir, setSlideDir] = useState<1 | -1>(1);
   const [detail, setDetail] = useState<HardwareBuild | null>(null);
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 640 : false,
   );
   const dragStartX = useRef<number | null>(null);
   const didDrag = useRef(false);
+  const wheelLock = useRef(0);
+  const stageRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 640);
@@ -181,10 +184,32 @@ export default function HardwareCarousel() {
 
   const step = useCallback(
     (dir: number) => {
+      setSlideDir(dir >= 0 ? 1 : -1);
       setActive((prev) => (prev + dir + count) % count);
     },
     [count],
   );
+
+  // Smooth mouse-wheel / trackpad swipe on carousel (horizontal or Shift+wheel
+  // so vertical page scrolling is never trapped).
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      const shiftVert = e.shiftKey && Math.abs(e.deltaY) > 6;
+      if (!horiz && !shiftVert) return;
+      const delta = horiz ? e.deltaX : e.deltaY;
+      if (Math.abs(delta) < 12) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now - wheelLock.current < 320) return;
+      wheelLock.current = now;
+      step(delta > 0 ? 1 : -1);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [step]);
 
   // Keyboard navigation when carousel is visible or modal is open
   useEffect(() => {
@@ -259,12 +284,13 @@ export default function HardwareCarousel() {
 
       {/* 3D Curved Coverflow Stage (Iron Man Mark-Suit Arc) */}
       <div
+        ref={stageRef}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="relative mx-auto flex h-[250px] w-full select-none items-center justify-center overflow-hidden sm:h-[310px] md:h-[340px]"
-        style={{ perspective: '1300px', touchAction: 'pan-y' }}
+        className="relative mx-auto flex h-[280px] w-full select-none items-center justify-center overflow-hidden sm:h-[340px] md:h-[370px]"
+        style={{ perspective: '1350px', touchAction: 'pan-y' }}
       >
         {/* Subtle ambient floor arc glow under center deck */}
         <div
@@ -277,15 +303,15 @@ export default function HardwareCarousel() {
           const abs = Math.abs(offset);
           const isCenter = offset === 0;
 
-          // Curved arc positions mirroring Tony Stark's suit selector
-          const xStep = isMobile ? 145 : 235;
-          const xOuter = isMobile ? 250 : 415;
+          // Clear top-edge stepped arc spacing — solid opacity (zero ghost bleed-through!)
+          const xStep = isMobile ? 148 : 265;
+          const xOuter = isMobile ? 255 : 445;
           const translateX = abs === 0 ? 0 : abs === 1 ? offset * xStep : offset > 0 ? xOuter : -xOuter;
-          const translateY = abs === 0 ? -6 : abs === 1 ? 14 : 34;
-          const translateZ = abs === 0 ? 0 : abs === 1 ? -115 : -240;
-          const rotateY = abs === 0 ? 0 : abs === 1 ? -offset * 26 : -offset * 21;
+          const translateY = abs === 0 ? -18 : abs === 1 ? (isMobile ? 18 : 22) : isMobile ? 48 : 58;
+          const translateZ = abs === 0 ? 0 : abs === 1 ? -115 : -245;
+          const rotateY = abs === 0 ? 0 : abs === 1 ? -offset * 25 : -offset * 20;
           const scale = abs === 0 ? 1 : abs === 1 ? (isMobile ? 0.72 : 0.78) : 0.56;
-          const opacity = abs === 0 ? 1 : abs === 1 ? (isMobile ? 0.55 : 0.74) : isMobile ? 0.18 : 0.4;
+          const brightness = abs === 0 ? 1 : abs === 1 ? 0.62 : 0.36;
           const zIndex = 30 - abs * 10;
 
           return (
@@ -297,20 +323,24 @@ export default function HardwareCarousel() {
                 if (isCenter) {
                   setDetail(build);
                 } else {
+                  setSlideDir(offset >= 0 ? 1 : -1);
                   setActive(idx);
                 }
               }}
               aria-label={isCenter ? `Inspect ${build.name}` : `Focus ${build.name}`}
               style={{
                 transform: `translate3d(${translateX}px, ${translateY}px, ${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
-                opacity,
+                opacity: 1,
+                filter: `brightness(${brightness})`,
                 zIndex,
-                transition: 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1), opacity 460ms ease, box-shadow 460ms ease, border-color 460ms ease',
+                transition: 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1), filter 460ms ease, box-shadow 460ms ease, border-color 460ms ease',
               }}
-              className={`absolute aspect-video w-[74%] max-w-[440px] cursor-pointer overflow-hidden rounded-2xl border bg-black text-left focus:outline-none sm:w-[52%] md:w-[440px] ${
+              className={`absolute aspect-video w-[74%] max-w-[440px] cursor-pointer overflow-hidden rounded-2xl border bg-[#0b0b0e] text-left focus:outline-none sm:w-[52%] md:w-[440px] ${
                 isCenter
-                  ? 'border-white/30 border-t-white/55 shadow-[0_28px_70px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.35)]'
-                  : 'border-white/12 shadow-[0_18px_40px_rgba(0,0,0,0.7)] hover:border-white/25'
+                  ? 'border-white/30 border-t-white/55 shadow-[0_32px_80px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.35)]'
+                  : abs === 1
+                    ? 'border-white/15 shadow-[0_26px_60px_rgba(0,0,0,0.95),0_8px_24px_rgba(0,0,0,0.8)] hover:border-white/30'
+                    : 'border-white/10 shadow-[0_22px_50px_rgba(0,0,0,0.95)] hover:border-white/25'
               }`}
             >
               <img
@@ -337,11 +367,13 @@ export default function HardwareCarousel() {
         })}
       </div>
 
-      {/* Centered Brief Under Active Deck (Matches sketch wavy lines) */}
+      {/* Centered Brief Under Active Deck — Apple optical directional dissolve */}
       <div className="mx-auto max-w-xl text-center">
         <div
           key={current.id}
-          style={{ animation: 'modalCardIn 340ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+          style={{
+            animation: `${slideDir >= 0 ? 'appleRevealNext' : 'appleRevealPrev'} 460ms cubic-bezier(0.25, 1, 0.5, 1)`,
+          }}
           className="space-y-2.5"
         >
           <div className="flex items-center justify-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">
@@ -393,7 +425,10 @@ export default function HardwareCarousel() {
             <button
               key={b.id}
               type="button"
-              onClick={() => setActive(idx)}
+              onClick={() => {
+                setSlideDir(idx >= active ? 1 : -1);
+                setActive(idx);
+              }}
               aria-label={`Select ${b.name}`}
               className={`h-1.5 rounded-full transition-all duration-300 ${
                 idx === active ? 'w-6 bg-white' : 'w-1.5 bg-white/25 hover:bg-white/45'

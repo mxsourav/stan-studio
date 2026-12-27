@@ -289,12 +289,39 @@ input[type="range"].stan-slider::-moz-range-thumb {
 @keyframes modalCardIn {
   from {
     opacity: 0;
-    transform: translateY(20px) scale(0.95);
-    filter: blur(6px);
+    transform: scale(0.985);
+    filter: blur(10px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+/* Apple-grade directional optical cross-dissolve (zero cheap vertical pop) */
+@keyframes appleRevealNext {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+  }
+}
+
+@keyframes appleRevealPrev {
+  from {
+    opacity: 0;
+    transform: translate3d(-16px, 0, 0);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
     filter: blur(0);
   }
 }
