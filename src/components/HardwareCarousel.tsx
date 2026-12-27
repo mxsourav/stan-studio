@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { IconArrowRight, IconWhatsApp, IconXmark } from './icons';
 import { WHATSAPP_NUMBER } from '../config';
 
@@ -386,153 +387,156 @@ export default function HardwareCarousel() {
         })}
       </div>
 
-      {/* Single Seamless Compact Expanded Card — background locked, zero gap/seam, only card scrolls */}
-      {expanded && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={current.name}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setExpanded(false);
-          }}
-          style={{ animation: 'modalBackdropIn 240ms ease' }}
-          className="fixed inset-0 z-[100] !mt-0 flex items-center justify-center bg-black/84 p-3 backdrop-blur-md sm:p-6"
-        >
+      {/* Single Seamless Compact Expanded Card — portaled to body to escape backdrop-filter containing block */}
+      {expanded &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            style={{ animation: 'modalCardIn 320ms cubic-bezier(0.22, 1, 0.36, 1)' }}
-            className="relative flex max-h-[88vh] w-full max-w-[560px] flex-col overflow-hidden rounded-3xl border border-white/15 border-t-white/30 bg-[#0e0e12] shadow-[0_36px_100px_rgba(0,0,0,0.98)]"
+            role="dialog"
+            aria-modal="true"
+            aria-label={current.name}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setExpanded(false);
+            }}
+            style={{ animation: 'modalBackdropIn 220ms ease' }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-3 backdrop-blur-md sm:p-5"
           >
-            {/* Floating close button */}
-            <button
-              type="button"
-              onClick={() => setExpanded(false)}
-              aria-label="Close detail view"
-              className="absolute right-3.5 top-3.5 z-30 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white/85 backdrop-blur-md transition hover:border-white/40 hover:text-white"
+            <div
+              style={{ animation: 'modalCardIn 300ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+              className="relative flex max-h-[90vh] w-full max-w-[540px] flex-col overflow-hidden rounded-3xl border border-white/15 border-t-white/30 bg-[#0e0e12] shadow-[0_36px_100px_rgba(0,0,0,0.98)]"
             >
-              <IconXmark size={13} />
-            </button>
+              {/* Floating close button */}
+              <button
+                type="button"
+                onClick={() => setExpanded(false)}
+                aria-label="Close detail view"
+                className="absolute right-3.5 top-3.5 z-30 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white/85 backdrop-blur-md transition hover:border-white/40 hover:text-white"
+              >
+                <IconXmark size={13} />
+              </button>
 
-            {/* Scroll ONLY inside this card */}
-            <div className="no-scrollbar flex-1 overflow-y-auto">
-              {/* Hero image melted seamlessly into #0e0e12 (ZERO gap, ZERO border line!) */}
-              <div className="relative aspect-video w-full bg-[#0e0e12]">
-                <img
-                  src={current.image}
-                  alt={current.name}
-                  className="block h-full w-full object-cover"
-                />
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%]"
-                  style={{
-                    maskImage: 'linear-gradient(to bottom, transparent 0%, black 80%)',
-                    WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 80%)',
-                    backdropFilter: 'blur(10px)',
-                    WebkitBackdropFilter: 'blur(10px)',
-                  }}
-                />
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[72%]"
-                  style={{
-                    background:
-                      'linear-gradient(to bottom, rgba(14,14,18,0) 0%, rgba(14,14,18,0.32) 38%, rgba(14,14,18,0.78) 72%, #0e0e12 100%)',
-                  }}
-                />
-                <div className="absolute bottom-2 left-5 right-5 z-10">
-                  <span className="block font-mono text-[9.5px] uppercase tracking-[0.22em] text-white/60">
-                    {current.code} · Open-Source Dev Hardware
-                  </span>
-                  <h3 className="mt-0.5 text-[21px] font-bold leading-tight tracking-[-0.02em] text-white sm:text-[23px]">
-                    {current.name}
-                  </h3>
-                </div>
-              </div>
-
-              {/* Text area directly flush against the dissolved image */}
-              <div className="space-y-3.5 bg-[#0e0e12] px-5 pb-5 pt-2">
-                <div className="flex flex-wrap gap-1.5">
-                  {current.specs.map((s) => (
-                    <span
-                      key={s}
-                      className="rounded-md border border-white/12 bg-white/[0.06] px-2 py-0.5 font-mono text-[9.5px] text-white/75"
-                    >
-                      {s}
+              {/* Scroll ONLY inside this card if viewport is shorter than card */}
+              <div className="no-scrollbar flex-1 overflow-y-auto">
+                {/* Hero image melted seamlessly into #0e0e12 (ZERO gap, ZERO border line!) */}
+                <div className="relative h-[200px] w-full bg-[#0e0e12] sm:h-[225px]">
+                  <img
+                    src={current.image}
+                    alt={current.name}
+                    className="block h-full w-full object-cover"
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%]"
+                    style={{
+                      maskImage: 'linear-gradient(to bottom, transparent 0%, black 80%)',
+                      WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 80%)',
+                      backdropFilter: 'blur(10px)',
+                      WebkitBackdropFilter: 'blur(10px)',
+                    }}
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[74%]"
+                    style={{
+                      background:
+                        'linear-gradient(to bottom, rgba(14,14,18,0) 0%, rgba(14,14,18,0.32) 38%, rgba(14,14,18,0.78) 72%, #0e0e12 100%)',
+                    }}
+                  />
+                  <div className="absolute bottom-2 left-5 right-5 z-10">
+                    <span className="block font-mono text-[9.5px] uppercase tracking-[0.22em] text-white/60">
+                      {current.code} · Open-Source Dev Hardware
                     </span>
-                  ))}
-                </div>
-
-                <p className="text-[12.5px] leading-relaxed text-white/70">{current.overview}</p>
-
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
-                    <h4 className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-white/45">
-                      Key Capabilities
-                    </h4>
-                    <ul className="mt-2 space-y-1.5 text-[11.5px] leading-snug text-white/75">
-                      {current.highlights.map((h) => (
-                        <li key={h} className="flex items-start gap-2">
-                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-white/50" />
-                          <span>{h}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
-                    <h4 className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-white/45">
-                      What&apos;s Included
-                    </h4>
-                    <ul className="mt-2 space-y-1.5 text-[11.5px] leading-snug text-white/75">
-                      {current.included.map((inc) => (
-                        <li key={inc} className="flex items-start gap-2">
-                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-white/50" />
-                          <span>{inc}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <h3 className="mt-0.5 text-[21px] font-bold leading-tight tracking-[-0.02em] text-white sm:text-[23px]">
+                      {current.name}
+                    </h3>
                   </div>
                 </div>
 
-                <p className="rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-2.5 text-[10.5px] leading-relaxed text-white/45">
-                  <strong className="font-semibold text-white/70">Responsible Use Notice:</strong>{' '}
-                  Open-source prototyping hardware shipped with basic diagnostic firmware only — for
-                  educational learning and authorized testing on your own devices.
-                </p>
+                {/* Text area directly flush against the dissolved image */}
+                <div className="space-y-3 bg-[#0e0e12] px-5 pb-4 pt-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {current.specs.map((s) => (
+                      <span
+                        key={s}
+                        className="rounded-md border border-white/12 bg-white/[0.06] px-2 py-0.5 font-mono text-[9.5px] text-white/75"
+                      >
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+
+                  <p className="text-[12.5px] leading-relaxed text-white/70">{current.overview}</p>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+                      <h4 className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-white/45">
+                        Key Capabilities
+                      </h4>
+                      <ul className="mt-1.5 space-y-1 text-[11.5px] leading-snug text-white/75">
+                        {current.highlights.map((h) => (
+                          <li key={h} className="flex items-start gap-2">
+                            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-white/50" />
+                            <span>{h}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+                      <h4 className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-white/45">
+                        What&apos;s Included
+                      </h4>
+                      <ul className="mt-1.5 space-y-1 text-[11.5px] leading-snug text-white/75">
+                        {current.included.map((inc) => (
+                          <li key={inc} className="flex items-start gap-2">
+                            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-white/50" />
+                            <span>{inc}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  <p className="rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-2 text-[10.5px] leading-relaxed text-white/45">
+                    <strong className="font-semibold text-white/70">Responsible Use Notice:</strong>{' '}
+                    Open-source prototyping hardware shipped with basic diagnostic firmware only — for
+                    educational learning and authorized testing on your own devices.
+                  </p>
+                </div>
+              </div>
+
+              {/* Pinned Order / Quote / Repo action bar */}
+              <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.09] bg-black/55 px-5 py-3">
+                <a
+                  href={waHref(current.orderText)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-white px-4 py-2 text-[12.5px] font-semibold text-black transition hover:bg-white/90"
+                >
+                  <IconWhatsApp size={14} />
+                  Order Now
+                </a>
+                <a
+                  href={waHref(current.quoteText)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.08] px-4 py-2 text-[12.5px] font-medium text-white transition hover:bg-white/[0.15]"
+                >
+                  Quote Now
+                </a>
+                <a
+                  href={current.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1 rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-2 font-mono text-[10.5px] text-white/70 transition hover:bg-white/[0.1] hover:text-white"
+                >
+                  Repo
+                  <IconArrowRight size={11} />
+                </a>
               </div>
             </div>
-
-            {/* Pinned Order / Quote / Repo action bar */}
-            <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.09] bg-black/55 px-5 py-3.5">
-              <a
-                href={waHref(current.orderText)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-white px-4 py-2 text-[12.5px] font-semibold text-black transition hover:bg-white/90"
-              >
-                <IconWhatsApp size={14} />
-                Order Now
-              </a>
-              <a
-                href={waHref(current.quoteText)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.08] px-4 py-2 text-[12.5px] font-medium text-white transition hover:bg-white/[0.15]"
-              >
-                Quote Now
-              </a>
-              <a
-                href={current.repoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1 rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-2 font-mono text-[10.5px] text-white/70 transition hover:bg-white/[0.1] hover:text-white"
-              >
-                Repo
-                <IconArrowRight size={11} />
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {/* Centered Brief Under Active Deck — Apple optical directional dissolve */}
       {!expanded && (
