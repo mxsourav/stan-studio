@@ -274,11 +274,18 @@ input[type="range"].stan-slider::-moz-range-thumb {
 
 /* Signature frosted stage layered directly over the 3D filament spool canvas */
 .frosted-studio-stage {
-  background: rgba(7, 7, 10, 0.62);
+  background: rgba(7, 7, 10, 0.64);
   -webkit-backdrop-filter: blur(16px) saturate(135%);
   backdrop-filter: blur(16px) saturate(135%);
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 -24px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+@media (max-width: 640px) {
+  .frosted-studio-stage {
+    background: rgba(7, 7, 10, 0.72);
+    -webkit-backdrop-filter: blur(8px) saturate(125%);
+    backdrop-filter: blur(8px) saturate(125%);
+  }
 }
 
 @keyframes modalBackdropIn {
@@ -286,43 +293,38 @@ input[type="range"].stan-slider::-moz-range-thumb {
   to { opacity: 1; }
 }
 
+/* GPU-compositor-only modal entrance (zero per-frame blur filter churn on phones) */
 @keyframes modalCardIn {
   from {
     opacity: 0;
-    transform: scale(0.985);
-    filter: blur(10px);
+    transform: translate3d(0, 14px, 0) scale(0.965);
   }
   to {
     opacity: 1;
-    transform: scale(1);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
-/* Apple-grade directional optical cross-dissolve (zero cheap vertical pop) */
+/* Apple-grade directional optical glide (100% compositor-only, silky 60fps on mobile) */
 @keyframes appleRevealNext {
   from {
     opacity: 0;
-    transform: translate3d(16px, 0, 0);
-    filter: blur(5px);
+    transform: translate3d(16px, 0, 0) scale(0.992);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 @keyframes appleRevealPrev {
   from {
     opacity: 0;
-    transform: translate3d(-16px, 0, 0);
-    filter: blur(5px);
+    transform: translate3d(-16px, 0, 0) scale(0.992);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 

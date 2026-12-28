@@ -329,7 +329,7 @@ export default function HardwareCarousel() {
           const translateZ = abs === 0 ? 0 : abs === 1 ? -115 : -280;
           const rotateY = abs === 0 ? 0 : abs === 1 ? -offset * 25 : -offset * 20;
           const scale = abs === 0 ? 1 : abs === 1 ? (isMobile ? 0.68 : 0.72) : 0.52;
-          const brightness = abs === 0 ? 1 : abs === 1 ? 0.62 : 0.36;
+          const dimOpacity = abs === 0 ? 0 : abs === 1 ? 0.38 : 0.64;
           const zIndex = 30 - abs * 10;
 
           return (
@@ -352,11 +352,12 @@ export default function HardwareCarousel() {
               style={{
                 transform: `translate3d(${translateX}px, ${translateY}px, ${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
                 opacity: 1,
-                filter: `brightness(${brightness})`,
                 zIndex,
-                transition: 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1), filter 420ms ease, box-shadow 420ms ease, border-color 420ms ease',
+                willChange: 'transform',
+                backfaceVisibility: 'hidden',
+                transition: 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1), border-color 320ms ease',
               }}
-              className={`absolute aspect-video w-[74%] max-w-[440px] cursor-pointer overflow-hidden rounded-2xl border bg-[#0e0e12] text-left focus:outline-none sm:w-[52%] md:w-[440px] ${
+              className={`absolute aspect-video w-[74%] max-w-[440px] cursor-pointer touch-manipulation overflow-hidden rounded-2xl border bg-[#0e0e12] text-left focus:outline-none sm:w-[52%] md:w-[440px] ${
                 isCenter
                   ? 'border-white/30 border-t-white/55 shadow-[0_32px_80px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.35)]'
                   : abs === 1
@@ -368,17 +369,27 @@ export default function HardwareCarousel() {
                 src={build.image}
                 alt={build.name}
                 draggable={false}
+                decoding="async"
                 className="h-full w-full object-cover"
+              />
+              {/* Compositor-only dimming overlay replaces expensive filter: brightness() repaint */}
+              <div
+                aria-hidden
+                style={{
+                  opacity: dimOpacity,
+                  transition: 'opacity 420ms ease',
+                }}
+                className="pointer-events-none absolute inset-0 bg-black"
               />
               <div
                 aria-hidden
                 className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-white/[0.06]"
               />
-              <span className="absolute left-3 top-3 rounded-md border border-white/15 bg-black/55 px-2 py-0.5 font-mono text-[9.5px] tracking-widest text-white/80 backdrop-blur-md">
+              <span className="absolute left-3 top-3 rounded-md border border-white/15 bg-black/65 px-2 py-0.5 font-mono text-[9.5px] tracking-widest text-white/80">
                 {build.code}
               </span>
               {isCenter && (
-                <span className="absolute bottom-3 right-3 rounded-full border border-white/20 bg-black/60 px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-wider text-white/90 backdrop-blur-md">
+                <span className="absolute bottom-3 right-3 rounded-full border border-white/20 bg-black/70 px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-wider text-white/90">
                   Click to expand
                 </span>
               )}
@@ -398,11 +409,14 @@ export default function HardwareCarousel() {
             onClick={(e) => {
               if (e.target === e.currentTarget) setExpanded(false);
             }}
-            style={{ animation: 'modalBackdropIn 220ms ease' }}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-3 backdrop-blur-md sm:p-5"
+            style={{ animation: 'modalBackdropIn 200ms ease', willChange: 'opacity' }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/88 p-3 backdrop-blur-[6px] sm:p-5 sm:backdrop-blur-md"
           >
             <div
-              style={{ animation: 'modalCardIn 300ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+              style={{
+                animation: 'modalCardIn 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                willChange: 'transform, opacity',
+              }}
               className="relative flex max-h-[90vh] w-full max-w-[540px] flex-col overflow-hidden rounded-3xl border border-white/15 border-t-white/30 bg-[#0e0e12] shadow-[0_36px_100px_rgba(0,0,0,0.98)]"
             >
               {/* Floating close button */}
@@ -410,28 +424,32 @@ export default function HardwareCarousel() {
                 type="button"
                 onClick={() => setExpanded(false)}
                 aria-label="Close detail view"
-                className="absolute right-3.5 top-3.5 z-30 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white/85 backdrop-blur-md transition hover:border-white/40 hover:text-white"
+                className="absolute right-3.5 top-3.5 z-30 flex h-8 w-8 touch-manipulation items-center justify-center rounded-full border border-white/20 bg-black/75 text-white/85 transition hover:border-white/40 hover:text-white"
               >
                 <IconXmark size={13} />
               </button>
 
               {/* Scroll ONLY inside this card if viewport is shorter than card */}
-              <div className="no-scrollbar flex-1 overflow-y-auto">
-                {/* Hero image melted seamlessly into #0e0e12 (ZERO gap, ZERO border line!) */}
-                <div className="relative h-[200px] w-full bg-[#0e0e12] sm:h-[225px]">
+              <div className="no-scrollbar flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]">
+                {/* Hero image melted seamlessly into #0e0e12 (static blurred image layer = zero scroll-time backdrop readback!) */}
+                <div className="relative h-[200px] w-full overflow-hidden bg-[#0e0e12] sm:h-[225px]">
                   <img
                     src={current.image}
                     alt={current.name}
+                    decoding="async"
                     className="block h-full w-full object-cover"
                   />
-                  <div
+                  {/* Static pre-masked blurred clone reproduces identical frosted melt at 60fps on mobile */}
+                  <img
+                    src={current.image}
+                    alt=""
                     aria-hidden
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%]"
+                    decoding="async"
+                    className="pointer-events-none absolute inset-0 block h-full w-full scale-[1.06] object-cover"
                     style={{
-                      maskImage: 'linear-gradient(to bottom, transparent 0%, black 80%)',
-                      WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 80%)',
-                      backdropFilter: 'blur(10px)',
-                      WebkitBackdropFilter: 'blur(10px)',
+                      filter: 'blur(9px)',
+                      maskImage: 'linear-gradient(to bottom, transparent 42%, black 92%)',
+                      WebkitMaskImage: 'linear-gradient(to bottom, transparent 42%, black 92%)',
                     }}
                   />
                   <div
@@ -439,7 +457,7 @@ export default function HardwareCarousel() {
                     className="pointer-events-none absolute inset-x-0 bottom-0 h-[74%]"
                     style={{
                       background:
-                        'linear-gradient(to bottom, rgba(14,14,18,0) 0%, rgba(14,14,18,0.32) 38%, rgba(14,14,18,0.78) 72%, #0e0e12 100%)',
+                        'linear-gradient(to bottom, rgba(14,14,18,0) 0%, rgba(14,14,18,0.36) 40%, rgba(14,14,18,0.82) 74%, #0e0e12 100%)',
                     }}
                   />
                   <div className="absolute bottom-2 left-5 right-5 z-10">

@@ -132,7 +132,7 @@ function ServiceCard({
       ref={ref}
       id={lane.id}
       onClick={(e) => handleClick(e.currentTarget)}
-      className="group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/[0.12] border-t-white/[0.28] bg-[#0d0d10]/55 backdrop-blur-xl transition-[border-color,box-shadow] duration-300 hover:border-white/25 hover:shadow-[0_20px_50px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.32)]"
+      className="group relative flex h-full cursor-pointer touch-manipulation flex-col overflow-hidden rounded-2xl border border-white/[0.12] border-t-white/[0.28] bg-[#0d0d10]/82 transition-[border-color,box-shadow] duration-300 hover:border-white/25 hover:shadow-[0_20px_50px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.32)] sm:bg-[#0d0d10]/55 sm:backdrop-blur-md"
     >
       <div
         aria-hidden
